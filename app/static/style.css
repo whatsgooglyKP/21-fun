@@ -75,3 +75,15 @@ h1{font-size:28px;margin:.2em 0}.sub,.muted{color:var(--muted)}small{color:var(-
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-decoration:none;font-size:11px;font-weight:700;gap:2px}
 .tabs a i{font-style:normal;font-size:16px}
 .tabs a.on{color:var(--acc)}
+
+/* PWA install banner + standalone tweaks */
+.install-banner{display:flex;align-items:center;gap:10px;margin:8px 14px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:13px}
+.install-banner[hidden]{display:none}
+.install-text{flex:1;color:var(--fg)}
+.install-go{background:var(--acc);color:#1b1633;border:0;border-radius:8px;padding:8px 12px;font-weight:800}
+.install-go[hidden]{display:none}
+.install-close{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;padding:2px 6px}
+.is-standalone .install-banner{display:none}
+html{overscroll-behavior-y:contain}
+.offline{padding:32px 18px;text-align:center}
+.btn-link{display:inline-block;background:var(--acc);color:#1b1633;border-radius:10px;padding:10px 18px;font-weight:800;text-decoration:none}

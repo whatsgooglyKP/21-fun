@@ -2,6 +2,13 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f0c1d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="21-fun">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>{% block title %}{{ SHOW_NAME }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -11,6 +18,11 @@
     <a class="logo" href="/">21<span>seconds</span></a>
   </header>
   <p class="disclaimer" role="note">{{ DISCLAIMER }}</p>
+  <div id="install-banner" class="install-banner" hidden role="region" aria-label="Install app">
+    <span class="install-text">Add 21-fun to your home screen.</span>
+    <button type="button" class="install-go" hidden>Install</button>
+    <button type="button" class="install-close" aria-label="Dismiss">×</button>
+  </div>
   <main>{% block body %}{% endblock %}</main>
   <nav class="tabs" aria-label="Main">
     <a href="/" class="{% if tab=='generate' %}on{% endif %}" aria-current="{% if tab=='generate' %}page{% endif %}">
@@ -23,5 +35,6 @@
       <i>▲</i><span>Board</span></a>
   </nav>
 </div>
+<script src="/static/pwa.js" defer></script>
 {% block scripts %}{% endblock %}
 </body></html>

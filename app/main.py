@@ -60,6 +60,28 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
             "next_card": pool[1] if len(pool) > 1 else (pool[0] if pool else None),
         }
 
+    # ----- PWA (manifest + service worker at the site root so scope is "/")
+    @app.get("/manifest.webmanifest")
+    async def manifest():
+        return FileResponse(HERE / "static" / "manifest.webmanifest", media_type="application/manifest+json",
+                            headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/sw.js")
+    async def service_worker():
+        return FileResponse(HERE / "static" / "sw.js", media_type="text/javascript",
+                            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+    @app.get("/offline", response_class=HTMLResponse)
+    async def offline(request: Request):
+        return tpl.TemplateResponse(request, "offline.html", {"request": request, "tab": "generate"})
+
+    @app.get("/.well-known/assetlinks.json")
+    async def assetlinks():
+        f = HERE.parent / "config" / "assetlinks.json"
+        if not f.exists():
+            raise HTTPException(404)
+        return FileResponse(f, media_type="application/json", headers={"Cache-Control": "public, max-age=300"})
+
     # ----- pages
     @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def generate(request: Request):
