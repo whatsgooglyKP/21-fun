@@ -31,20 +31,9 @@
   <p class="hint">Swipe left to skip, right to record. Buttons and arrow keys work too.</p>
 </section>
 
-<div class="overlay" id="overlay" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ov-title">
-    <h2 id="ov-title">Get ready</h2>
-    <p class="ov-body" id="ov-body"></p>
-    <div class="count" id="ov-count" hidden></div>
-    <div class="timer" id="ov-timer" hidden><span id="ov-secs">21</span>s</div>
-    <div class="meter" id="ov-meter" hidden><i></i></div>
-    <div class="scorebox" id="ov-score" hidden></div>
-    <div class="ov-actions" id="ov-actions"></div>
-  </div>
-</div>
-<audio id="buzzer" src="/static/buzzer.wav" preload="auto"></audio>
 {% endblock %}
 {% block scripts %}
 <script src="/static/swipe.js"></script>
+<script src="/static/karaoke.js"></script>
 <script src="/static/app.js"></script>
 {% endblock %}

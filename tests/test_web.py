@@ -151,3 +151,19 @@ def test_head_on_root_and_health(env):
         assert r.status_code == 200, (path, r.status_code, r.text)
         assert r.content == b""
     assert c.get("/health").json()["ok"]
+
+
+def test_record_overlay_keeps_karaoke_line(env):
+    c, *_ = env
+    for path in ("/", "/challenge"):
+        html = c.get(path).text
+        assert 'id="ov-karaoke"' in html
+        assert 'id="ov-celeb"' in html
+        assert "/static/karaoke.js" in html
+        assert 'class="karaoke"' in html
+    css = c.get("/static/style.css").text
+    assert ".karaoke" in css
+    assert "prefers-reduced-motion" in css
+    js = c.get("/static/app.js").text
+    assert "showLine" in js and "startKaraoke" in js
+    assert "ov-retry" in js and "ov-skip" in js

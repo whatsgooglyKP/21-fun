@@ -15,7 +15,7 @@
         {% else %}{{ c.phrase_source }}{% endif %}</p>
       {% endif %}
       <p class="rubric">{{ c.style_rubric.summary }}</p>
-      <a class="btn record slim" href="/?celeb={{ c.id }}">Record this</a>
+      <a class="btn record slim" href="/?celeb={{ c.id }}" data-record="{{ c.id }}">Record this</a>
     </article>
     {% endfor %}
   </div>
@@ -30,4 +30,8 @@
   </section>
   {% endif %}
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/karaoke.js"></script>
+<script src="/static/app.js"></script>
 {% endblock %}

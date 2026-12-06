@@ -35,6 +35,8 @@ def test_public_card_hides_paths(week1):
     card = public_card(week1.celebrities[0])
     assert "path" not in card and "reference_clip" not in card
     assert card["name"] == "Jack Nicholson" and card["phrase"]
+    assert "rate_sps" in card and len(card["rate_sps"]) == 2
+    assert "shakespeare" not in card["phrase"].lower()
 
 
 def test_skips_four_sentence_profiles(week1, tmp_path):

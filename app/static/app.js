@@ -1,13 +1,13 @@
-/* Generate tab: swipeable cards + 21-second browser recording + scoring + consent. */
+/* Generate tab + challenge Record: 21-second capture, karaoke line, scoring, consent. */
 (function () {
   const swipe = window.ImpressionSwipe;
-  const deck = document.getElementById("deck");
-  const cardEl = document.getElementById("card");
-  const nextEl = document.getElementById("card-next");
-  if (!deck || !cardEl || !swipe) return;
-
+  const karaoke = window.ImpressionKaraoke;
   const overlay = document.getElementById("overlay");
+  if (!overlay || !karaoke) return;
+
   const ovTitle = document.getElementById("ov-title");
+  const ovCeleb = document.getElementById("ov-celeb");
+  const ovKaraoke = document.getElementById("ov-karaoke");
   const ovBody = document.getElementById("ov-body");
   const ovCount = document.getElementById("ov-count");
   const ovTimer = document.getElementById("ov-timer");
@@ -17,12 +17,18 @@
   const ovActions = document.getElementById("ov-actions");
   const buzzer = document.getElementById("buzzer");
 
+  const deck = document.getElementById("deck");
+  const cardEl = document.getElementById("card");
+  const nextEl = document.getElementById("card-next");
+  const canSwipe = !!(deck && cardEl && swipe);
+
   let pool = [];
   let current = null;
   let upcoming = null;
   let recent = [];
   let busy = false;
-  let rec = { stream: null, recorder: null, chunks: [], timer: null, started: 0 };
+  let sessionGen = 0;
+  let rec = { stream: null, recorder: null, chunks: [], timer: null, started: 0, celeb: null, origin: "generator", karaokeAt: 0, karaokeDur: 0 };
 
   function fillCard(el, c, isShadow) {
     if (!el || !c) return;
@@ -65,12 +71,11 @@
   function queueNew(avoidId) {
     recent.push(avoidId);
     if (recent.length > 8) recent.shift();
-    const nxt = swipe.pickNext(pool, recent.concat(upcoming ? [upcoming.id] : []), 1);
-    return nxt;
+    return swipe.pickNext(pool, recent.concat(upcoming ? [upcoming.id] : []), 1);
   }
 
   function skip() {
-    if (busy || !current) return;
+    if (busy || !current || !canSwipe) return;
     busy = true;
     cardEl.classList.add("fly-left");
     const shown = upcoming || swipe.pickNext(pool, [current.id], 1);
@@ -79,7 +84,7 @@
   }
 
   function startRecord() {
-    if (busy || !current) return;
+    if (busy || !current || !canSwipe) return;
     busy = true;
     cardEl.classList.add("fly-right");
     const target = current;
@@ -88,64 +93,67 @@
     setTimeout(function () {
       commit(shown, after === shown ? swipe.pickNext(pool, [shown.id], 1) : after);
       busy = false;
-      runSession(target);
+      runSession(target, "generator");
     }, 220);
   }
 
   /* ----- pointer swipe (touch + mouse) ----- */
-  let drag = null;
-  function down(ev) {
-    if (busy || ev.button) return;
-    const t = ev.touches ? ev.touches[0] : ev;
-    drag = { x: t.clientX, y: t.clientY, w: cardEl.getBoundingClientRect().width, pointer: ev.pointerId };
-    if (cardEl.setPointerCapture && ev.pointerId != null) try { cardEl.setPointerCapture(ev.pointerId); } catch (e) {}
-    cardEl.classList.add("dragging");
-  }
-  function move(ev) {
-    if (!drag) return;
-    ev.preventDefault();
-    const t = ev.touches ? ev.touches[0] : ev;
-    const dx = t.clientX - drag.x, dy = t.clientY - drag.y;
-    const st = swipe.tiltStyle(dx, drag.w);
-    cardEl.style.transform = "translate(" + dx + "px," + (dy * 0.15) + "px) rotate(" + st.rotate + "deg)";
-    cardEl.style.background = "linear-gradient(" + (dx < 0 ? "90deg" : "270deg") + ", " + st.tint + ", var(--card) 55%)";
-    const sk = cardEl.querySelector(".stamp.skip");
-    const recs = cardEl.querySelector(".stamp.record");
-    if (sk) { sk.hidden = st.skipOpacity < 0.05; sk.style.opacity = st.skipOpacity; }
-    if (recs) { recs.hidden = st.recordOpacity < 0.05; recs.style.opacity = st.recordOpacity; }
-  }
-  function up(ev) {
-    if (!drag) return;
-    const t = (ev.changedTouches && ev.changedTouches[0]) || ev;
-    const dx = t.clientX - drag.x, dy = t.clientY - drag.y;
-    const decision = swipe.swipeDecision(dx, dy, drag.w);
-    drag = null;
-    cardEl.classList.remove("dragging");
-    if (decision === "skip") return skip();
-    if (decision === "record") return startRecord();
-    cardEl.style.transform = "";
-    cardEl.style.background = "";
-    const sk = cardEl.querySelector(".stamp.skip");
-    const recs = cardEl.querySelector(".stamp.record");
-    if (sk) sk.hidden = true;
-    if (recs) recs.hidden = true;
-  }
-  cardEl.addEventListener("pointerdown", down);
-  cardEl.addEventListener("pointermove", move);
-  cardEl.addEventListener("pointerup", up);
-  cardEl.addEventListener("pointercancel", up);
-  // Fallback for older browsers
-  cardEl.addEventListener("touchstart", down, { passive: true });
-  cardEl.addEventListener("touchmove", move, { passive: false });
-  cardEl.addEventListener("touchend", up);
+  if (canSwipe) {
+    let drag = null;
+    function down(ev) {
+      if (busy || ev.button) return;
+      const t = ev.touches ? ev.touches[0] : ev;
+      drag = { x: t.clientX, y: t.clientY, w: cardEl.getBoundingClientRect().width, pointer: ev.pointerId };
+      if (cardEl.setPointerCapture && ev.pointerId != null) try { cardEl.setPointerCapture(ev.pointerId); } catch (e) {}
+      cardEl.classList.add("dragging");
+    }
+    function move(ev) {
+      if (!drag) return;
+      ev.preventDefault();
+      const t = ev.touches ? ev.touches[0] : ev;
+      const dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+      const st = swipe.tiltStyle(dx, drag.w);
+      cardEl.style.transform = "translate(" + dx + "px," + (dy * 0.15) + "px) rotate(" + st.rotate + "deg)";
+      cardEl.style.background = "linear-gradient(" + (dx < 0 ? "90deg" : "270deg") + ", " + st.tint + ", var(--card) 55%)";
+      const sk = cardEl.querySelector(".stamp.skip");
+      const recs = cardEl.querySelector(".stamp.record");
+      if (sk) { sk.hidden = st.skipOpacity < 0.05; sk.style.opacity = st.skipOpacity; }
+      if (recs) { recs.hidden = st.recordOpacity < 0.05; recs.style.opacity = st.recordOpacity; }
+    }
+    function up(ev) {
+      if (!drag) return;
+      const t = (ev.changedTouches && ev.changedTouches[0]) || ev;
+      const dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+      const decision = swipe.swipeDecision(dx, dy, drag.w);
+      drag = null;
+      cardEl.classList.remove("dragging");
+      if (decision === "skip") return skip();
+      if (decision === "record") return startRecord();
+      cardEl.style.transform = "";
+      cardEl.style.background = "";
+      const sk = cardEl.querySelector(".stamp.skip");
+      const recs = cardEl.querySelector(".stamp.record");
+      if (sk) sk.hidden = true;
+      if (recs) recs.hidden = true;
+    }
+    cardEl.addEventListener("pointerdown", down);
+    cardEl.addEventListener("pointermove", move);
+    cardEl.addEventListener("pointerup", up);
+    cardEl.addEventListener("pointercancel", up);
+    cardEl.addEventListener("touchstart", down, { passive: true });
+    cardEl.addEventListener("touchmove", move, { passive: false });
+    cardEl.addEventListener("touchend", up);
 
-  document.getElementById("btn-skip").addEventListener("click", skip);
-  document.getElementById("btn-record").addEventListener("click", startRecord);
-  document.addEventListener("keydown", function (e) {
-    if (overlay && !overlay.hidden) return;
-    if (e.key === "ArrowLeft") { e.preventDefault(); skip(); }
-    if (e.key === "ArrowRight") { e.preventDefault(); startRecord(); }
-  });
+    const btnSkip = document.getElementById("btn-skip");
+    const btnRecord = document.getElementById("btn-record");
+    if (btnSkip) btnSkip.addEventListener("click", skip);
+    if (btnRecord) btnRecord.addEventListener("click", startRecord);
+    document.addEventListener("keydown", function (e) {
+      if (overlay && !overlay.hidden) return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); skip(); }
+      if (e.key === "ArrowRight") { e.preventDefault(); startRecord(); }
+    });
+  }
 
   /* ----- speech ----- */
   function speak(text) {
@@ -165,15 +173,79 @@
     });
   }
 
+  function hideLine() {
+    if (ovKaraoke) { ovKaraoke.hidden = true; ovKaraoke.innerHTML = ""; }
+    if (ovCeleb) { ovCeleb.hidden = true; ovCeleb.textContent = ""; }
+    rec.karaokeAt = 0; rec.karaokeDur = 0;
+  }
+
+  function showLine(celeb, ticking) {
+    if (ovCeleb) {
+      ovCeleb.hidden = false;
+      ovCeleb.textContent = celeb.name;
+    }
+    if (ovKaraoke) {
+      ovKaraoke.hidden = false;
+      karaoke.render(ovKaraoke, celeb.phrase);
+      if (ticking) startKaraoke(celeb);
+      else karaoke.reset(ovKaraoke);
+    }
+  }
+
+  function startKaraoke(celeb) {
+    const n = ovKaraoke ? ovKaraoke.querySelectorAll(".w").length : karaoke.splitWords(celeb.phrase).length;
+    rec.karaokeAt = Date.now();
+    rec.karaokeDur = karaoke.highlightDuration(n, celeb.rate_sps);
+    karaoke.apply(ovKaraoke, 0);
+  }
+
+  function tickKaraoke() {
+    if (!rec.karaokeAt || !ovKaraoke) return;
+    const n = ovKaraoke.querySelectorAll(".w").length;
+    const elapsed = (Date.now() - rec.karaokeAt) / 1000;
+    karaoke.apply(ovKaraoke, karaoke.currentWordIndex(elapsed, rec.karaokeDur, n));
+  }
+
   function showOverlay(title, body, extras) {
     overlay.hidden = false;
     ovTitle.textContent = title;
     ovBody.textContent = body || "";
     ovCount.hidden = true; ovTimer.hidden = true; ovMeter.hidden = true; ovScore.hidden = true;
     ovActions.innerHTML = "";
-    if (extras) extras();
+    if (!extras || !extras.keepLine) hideLine();
+    if (extras && extras.fn) extras.fn();
   }
-  function hideOverlay() { overlay.hidden = true; stopMic(); }
+
+  function bindRecordActions(celeb, origin) {
+    ovActions.innerHTML =
+      '<button type="button" class="btn skip" id="ov-retry">Retry</button>' +
+      '<button type="button" class="btn skip" id="ov-skip">Skip</button>';
+    const retry = document.getElementById("ov-retry");
+    const sk = document.getElementById("ov-skip");
+    if (retry) retry.onclick = function () { retrySession(celeb, origin); };
+    if (sk) sk.onclick = skipSession;
+  }
+
+  function cancelSession() {
+    sessionGen += 1;
+    rec.karaokeAt = 0;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    if (buzzer) { try { buzzer.pause(); buzzer.currentTime = 0; } catch (e) {} }
+    stopMic();
+  }
+
+  function hideOverlay() {
+    cancelSession();
+    hideLine();
+    overlay.hidden = true;
+  }
+
+  function skipSession() { hideOverlay(); }
+
+  function retrySession(celeb, origin) {
+    cancelSession();
+    runSession(celeb, origin);
+  }
 
   function stopMic() {
     if (rec.timer) { clearInterval(rec.timer); rec.timer = null; }
@@ -183,31 +255,53 @@
   }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function stale(gen) { return gen !== sessionGen; }
 
-  async function runSession(celeb) {
-    showOverlay("Your line", celeb.name + " — read this in your own voice:\n\n“" + celeb.phrase + "”");
+  async function runSession(celeb, origin) {
+    const gen = ++sessionGen;
+    rec.celeb = celeb;
+    rec.origin = origin || "generator";
+    showOverlay("Your line", "Read this in your own voice.", {
+      keepLine: true,
+      fn: function () { showLine(celeb, false); bindRecordActions(celeb, rec.origin); }
+    });
     await speak(celeb.name + ". Here's your line. " + celeb.phrase);
-    showOverlay("Countdown", "Twenty-one seconds after the beep.");
-    ovCount.hidden = false;
+    if (stale(gen)) return;
+    showOverlay("Get ready", "", {
+      keepLine: true,
+      fn: function () {
+        showLine(celeb, false);
+        ovCount.hidden = false;
+        bindRecordActions(celeb, rec.origin);
+      }
+    });
     for (const n of [3, 2, 1]) {
+      if (stale(gen)) return;
       ovCount.textContent = String(n);
       speak(String(n));
       await sleep(900);
     }
+    if (stale(gen)) return;
     ovCount.textContent = "GO";
     if (buzzer) { try { buzzer.currentTime = 0; buzzer.play(); } catch (e) {} }
     await sleep(350);
-    await capture(celeb);
+    if (stale(gen)) return;
+    await capture(celeb, rec.origin, gen);
   }
 
-  async function capture(celeb) {
+  async function capture(celeb, origin, gen) {
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (err) {
+      if (stale(gen)) return;
       showOverlay("Microphone needed", "Allow the mic to record your impression, then try Record again.");
       ovActions.innerHTML = '<button type="button" class="btn skip" id="ov-close">Close</button>';
       document.getElementById("ov-close").onclick = hideOverlay;
+      return;
+    }
+    if (stale(gen)) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
       return;
     }
     rec.stream = stream;
@@ -220,14 +314,23 @@
     rec.recorder.start();
     rec.started = Date.now();
     const CAP = 21;
-    showOverlay("You're on", "Give it everything.");
-    ovTimer.hidden = false; ovMeter.hidden = false; ovSecs.textContent = String(CAP);
-    ovMeter.querySelector("i").style.width = "0%";
+    showOverlay("You're on", "", {
+      keepLine: true,
+      fn: function () {
+        showLine(celeb, true);
+        ovCount.hidden = true;
+        ovTimer.hidden = false; ovMeter.hidden = false; ovSecs.textContent = String(CAP);
+        ovMeter.querySelector("i").style.width = "0%";
+        bindRecordActions(celeb, origin);
+      }
+    });
     rec.timer = setInterval(function () {
+      if (stale(gen)) { clearInterval(rec.timer); rec.timer = null; return; }
       const elapsed = (Date.now() - rec.started) / 1000;
       const left = Math.max(0, CAP - elapsed);
       ovSecs.textContent = String(Math.ceil(left));
       ovMeter.querySelector("i").style.width = Math.min(100, (elapsed / CAP) * 100) + "%";
+      tickKaraoke();
       if (elapsed >= CAP) {
         clearInterval(rec.timer); rec.timer = null;
         if (buzzer) { try { buzzer.currentTime = 0; buzzer.play(); } catch (e) {} }
@@ -238,26 +341,29 @@
     const chunks = rec.chunks.slice();
     const mimeType = (rec.recorder && rec.recorder.mimeType) || "audio/webm";
     stopMic();
+    if (stale(gen)) return;
     const blob = new Blob(chunks, { type: mimeType });
-    await upload(celeb, blob);
+    await upload(celeb, blob, origin, gen);
   }
 
-  async function upload(celeb, blob) {
+  async function upload(celeb, blob, origin, gen) {
     showOverlay("The judges are in", "Scoring your take…");
     const fd = new FormData();
     fd.append("celebrity_id", celeb.id);
-    fd.append("origin", "generator");
+    fd.append("origin", origin === "weekly" ? "weekly" : "generator");
     fd.append("audio", blob, "take.webm");
     let data;
     try {
       const r = await fetch("/api/take", { method: "POST", body: fd });
       data = await r.json();
     } catch (e) {
+      if (stale(gen)) return;
       showOverlay("Something broke", "We couldn't score that take. Try again.");
       ovActions.innerHTML = '<button type="button" class="btn skip" id="ov-close">Close</button>';
       document.getElementById("ov-close").onclick = hideOverlay;
       return;
     }
+    if (stale(gen)) return;
     if (!data.ok) {
       showOverlay("No score", "That take didn't land. Try another.");
       ovActions.innerHTML = '<button type="button" class="btn skip" id="ov-close">Close</button>';
@@ -306,12 +412,30 @@
   }
 
   /* boot */
-  fetch("/api/pool").then(function (r) { return r.json(); }).then(function (data) {
-    pool = data.celebrities || [];
-    const want = new URLSearchParams(location.search).get("celeb");
-    const first = (want && pool.find(function (c) { return c.id === want; })) || swipe.pickNext(pool, [], 0);
-    const nxt = swipe.pickNext(pool, first ? [first.id] : [], 1);
-    recent = first ? [first.id] : [];
-    commit(first, nxt);
-  }).catch(function () { /* server-rendered card stays */ });
+  if (canSwipe) {
+    fetch("/api/pool").then(function (r) { return r.json(); }).then(function (data) {
+      pool = data.celebrities || [];
+      const want = new URLSearchParams(location.search).get("celeb");
+      const first = (want && pool.find(function (c) { return c.id === want; })) || swipe.pickNext(pool, [], 0);
+      const nxt = swipe.pickNext(pool, first ? [first.id] : [], 1);
+      recent = first ? [first.id] : [];
+      commit(first, nxt);
+    }).catch(function () { /* server-rendered card stays */ });
+  }
+
+  const recordLinks = document.querySelectorAll("[data-record]");
+  if (recordLinks.length) {
+    fetch("/api/challenge").then(function (r) { return r.json(); }).then(function (data) {
+      const list = data.celebrities || [];
+      recordLinks.forEach(function (el) {
+        el.addEventListener("click", function (e) {
+          const id = el.getAttribute("data-record");
+          const celeb = list.find(function (c) { return c.id === id; });
+          if (!celeb || (overlay && !overlay.hidden)) return;
+          e.preventDefault();
+          runSession(celeb, "weekly");
+        });
+      });
+    }).catch(function () { /* links still go to /?celeb= */ });
+  }
 })();

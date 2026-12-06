@@ -12,8 +12,8 @@
       "aliases": ["jack nicholson", "nicholson", "jack", "nick", "jack nickelson"],
       "dtmf": "1",
       "phrase": {
-        "text": "All the world's a stage, and all the men and women merely players. They have their exits and their entrances, and one man in his time plays many parts.",
-        "source": "William Shakespeare, As You Like It, Act II, Scene VII (public domain)"
+        "text": "And so, my fellow Americans: ask not what your country can do for you. Ask what you can do for your country.",
+        "source": "John F. Kennedy, Inaugural Address, 1961 (public domain)"
       },
       "reference_clip": null,
       "style_rubric": {

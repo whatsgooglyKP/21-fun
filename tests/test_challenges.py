@@ -120,3 +120,10 @@ def test_week1_phrases_are_1_to_3_sentences(week1):
     from app.challenges import sentence_count
     for c in week1.celebrities:
         assert 1 <= sentence_count(c.phrase) <= 3
+
+
+def test_week1_phrases_use_modern_language(week1):
+    for c in week1.celebrities:
+        blob = (c.phrase + " " + c.phrase_source).lower()
+        assert "shakespeare" not in blob
+        assert "public domain" in c.phrase_source.lower()

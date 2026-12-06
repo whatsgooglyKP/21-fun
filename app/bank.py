@@ -134,6 +134,7 @@ def public_card(c: Celebrity) -> dict[str, Any]:
         "style_summary": (c.style_rubric or {}).get("summary", ""),
         "has_reference": c.has_reference,
         "dtmf": c.dtmf or None,
+        "rate_sps": (c.delivery_profile or {}).get("rate_sps") or list(DEFAULT_PROFILE["rate_sps"]),
     }
     if c.has_reference and c.reference_clip:
         card["attribution"] = c.reference_clip.get("attribution")

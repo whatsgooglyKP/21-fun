@@ -15,7 +15,7 @@ cd impressions-hotline
 
 Then open http://127.0.0.1:8000 and allow the microphone when you record.
 
-- **Generate** (home): a swipeable card, like a dating-app deck. Swipe left or tap Skip for a new name. Swipe right or tap Record to start the 3-2-1 countdown and a 21-second capture. Arrow keys work too.
+- **Generate** (home): a swipeable card, like a dating-app deck. Swipe left or tap Skip for a new name. Swipe right or tap Record to start the 3-2-1 countdown and a 21-second capture. The locked line stays on screen the whole time, karaoke-style, so you can read along. Arrow keys work too.
 - **Challenge**: this week's three celebrities as cards, each with their own phrase and a source credit.
 - **Gallery**: posted takes you can listen to, vote on, and report.
 - **Leaderboard**: AI score blended with crowd votes, reset weekly.
@@ -73,11 +73,11 @@ flowchart LR
     R & P & SA & ST & CM --> W[config/scoring.json weights]
 ```
 
-Code map: `app/main.py` (pages and APIs), `app/static/app.js` + `swipe.js` (Generate tab), `app/services.py`, `app/scoring.py`, `app/audio_features.py`, `app/bank.py` (optional celebrity pool), `app/challenges.py` (weekly JSON), `app/db.py`.
+Code map: `app/main.py` (pages and APIs), `app/static/app.js` + `swipe.js` + `karaoke.js` (Generate and Challenge recording), `app/services.py`, `app/scoring.py`, `app/audio_features.py`, `app/bank.py` (optional celebrity pool), `app/challenges.py` (weekly JSON), `app/db.py`.
 
 ## Weekly challenge config
 
-Each week is one JSON file in `challenges/`. The newest file whose `starts` date has passed is the live week. Each celebrity has a **locked phrase** of 1-2 sentences (3 max) that every caller reads, a style rubric (general delivery traits, no quotes), and a delivery profile. Week 1 uses public-domain text only (Shakespeare, a nursery rhyme, the Gettysburg Address). No movie lines.
+Each week is one JSON file in `challenges/`. The newest file whose `starts` date has passed is the live week. Each celebrity has a **locked phrase** of 1-2 sentences (3 max) that every caller reads, a style rubric (general delivery traits, no quotes), and a delivery profile. Week 1 uses public-domain text only in modern language (a presidential speech, a nursery rhyme, the Gettysburg Address). No Shakespeare, no movie lines.
 
 Optional `reference_clip`: `path`, `source_url`, `license`, `attribution`, `transcript`, `start_s`, `end_s`. Only CC or public-domain licenses are accepted, and the trimmed duration must be 10-21 s. The clip is a hidden scoring reference only: the app never plays it or publishes it, WAVs in `references/` are git-ignored, and `/references/*` returns 404. Trim a local file you already have with:
 
