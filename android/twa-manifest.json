@@ -1,0 +1,43 @@
+{
+  "packageId": "com.whatsgooglykp.twentyonefun",
+  "host": "two1-fun.onrender.com",
+  "name": "21-fun",
+  "launcherName": "21-fun",
+  "display": "standalone",
+  "themeColor": "#0f0c1d",
+  "themeColorDark": "#0f0c1d",
+  "navigationColor": "#0f0c1d",
+  "navigationColorDark": "#0f0c1d",
+  "navigationDividerColor": "#0f0c1d",
+  "navigationDividerColorDark": "#0f0c1d",
+  "backgroundColor": "#0f0c1d",
+  "enableNotifications": false,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://two1-fun.onrender.com/static/icons/icon-512.png",
+  "maskableIconUrl": "https://two1-fun.onrender.com/static/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/workspace/twilio-voice-hack/android-keys/21-fun-release.jks",
+    "alias": "twentyonefun"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://two1-fun.onrender.com/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {"enabled": false},
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://two1-fun.onrender.com/",
+  "minSdkVersion": 21,
+  "orientation": "portrait",
+  "fingerprints": [
+    {"name": "release", "value": "4D:8C:0B:10:03:AE:21:C2:A0:47:96:CA:AF:D4:14:52:94:3E:7D:68:A9:BB:C2:56:1F:41:17:76:A1:C5:54:61"}
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "appVersion": "1.0.0"
+}

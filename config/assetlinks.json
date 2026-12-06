@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.whatsgooglykp.twentyonefun",
+      "sha256_cert_fingerprints": [
+        "4D:8C:0B:10:03:AE:21:C2:A0:47:96:CA:AF:D4:14:52:94:3E:7D:68:A9:BB:C2:56:1F:41:17:76:A1:C5:54:61"
+      ]
+    }
+  }
+]

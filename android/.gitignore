@@ -1,0 +1,12 @@
+# build outputs, caches, signing material: never commit
+.gradle/
+app/build/
+build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+keystore*.txt
+*.idsig
