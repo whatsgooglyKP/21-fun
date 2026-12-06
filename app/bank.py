@@ -1,0 +1,144 @@
+"""Celebrity pool for the Generate screen.
+
+Reads data/celebrity-bank/celebrity_bank.json when present (produced by a separate
+worker; this module never writes that folder). Falls back to the current week's
+three challenge profiles if the file is missing or unreadable.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Iterable, Optional
+
+from .challenges import ALLOWED_CLIP_LICENSES, Celebrity, Challenge, clip_duration_s, sentence_count
+
+DEFAULT_PROFILE = {
+    "rate_sps": [2.5, 4.5],
+    "pitch_var_st": [1.5, 6.0],
+    "pause_ratio": [0.08, 0.35],
+    "energy_var_db": [4.0, 12.0],
+}
+DEFAULT_RUBRIC = {
+    "summary": "A recognizable public speaking style.",
+    "traits": ["clear diction", "committed delivery"],
+    "avoid": ["famous film lines", "slurs or mocking any group"],
+}
+
+
+def _phrase(raw: dict[str, Any]) -> tuple[str, str]:
+    clip = raw.get("reference_clip") or {}
+    if clip.get("transcript"):
+        src = f"Reference clip: {clip.get('attribution', '')} ({clip.get('license', '')})".strip()
+        return clip["transcript"], src
+    ph = raw.get("phrase")
+    if isinstance(ph, str):
+        return ph, str(raw.get("phrase_source") or raw.get("source") or "")
+    if isinstance(ph, dict) and ph.get("text"):
+        return ph["text"], str(ph.get("source") or "")
+    if raw.get("text"):
+        return str(raw["text"]), str(raw.get("source") or "")
+    return "", ""
+
+
+def _clip(raw: dict[str, Any], root: Path) -> Optional[dict[str, Any]]:
+    clip = raw.get("reference_clip")
+    if not clip or not clip.get("path"):
+        return None
+    if clip.get("license") and clip["license"] not in ALLOWED_CLIP_LICENSES:
+        return None
+    p = Path(clip["path"])
+    out = {**clip, "path": str(p if p.is_absolute() else root / p)}
+    dur = clip_duration_s(out)
+    if dur is not None:
+        out["duration_s"] = dur
+    return out
+
+
+def celebrity_from_dict(raw: dict[str, Any], root: Path, dtmf: str = "") -> Optional[Celebrity]:
+    cid = str(raw.get("id") or "").strip()
+    name = str(raw.get("name") or "").strip()
+    phrase, src = _phrase(raw)
+    if not cid or not name or not phrase:
+        return None
+    if sentence_count(phrase) > 3:
+        return None
+    aliases = raw.get("aliases") or []
+    if isinstance(aliases, str):
+        aliases = [aliases]
+    rubric = raw.get("style_rubric") or DEFAULT_RUBRIC
+    profile = raw.get("delivery_profile") or DEFAULT_PROFILE
+    for key, default in DEFAULT_PROFILE.items():
+        profile.setdefault(key, default)
+    return Celebrity(
+        id=cid, name=name, aliases=list(aliases), dtmf=str(raw.get("dtmf") or dtmf),
+        phrase=phrase, phrase_source=src, reference_clip=_clip(raw, root),
+        style_rubric=rubric, delivery_profile=profile,
+    )
+
+
+def _items(raw: Any) -> list[dict[str, Any]]:
+    if isinstance(raw, list):
+        return [x for x in raw if isinstance(x, dict)]
+    if isinstance(raw, dict):
+        for k in ("celebrities", "profiles", "people", "bank"):
+            if isinstance(raw.get(k), list):
+                return [x for x in raw[k] if isinstance(x, dict)]
+    return []
+
+
+def load_bank_file(path: Path, root: Optional[Path] = None) -> list[Celebrity]:
+    if not path.exists():
+        return []
+    try:
+        raw = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return []
+    if root is None:
+        # data/celebrity-bank/celebrity_bank.json -> project root; otherwise treat path.parent as root
+        root = path.parent.parent.parent if path.parent.name == "celebrity-bank" else path.parent
+    out, seen = [], set()
+    for item in _items(raw):
+        c = celebrity_from_dict(item, root)
+        if c and c.id not in seen:
+            seen.add(c.id)
+            out.append(c)
+    return out
+
+
+def generator_pool(bank_path: Path, weekly: Challenge, root: Optional[Path] = None) -> list[Celebrity]:
+    """Bank profiles when the file is present and valid; otherwise the weekly three."""
+    bank = load_bank_file(bank_path, root)
+    if bank:
+        # Weekly profiles win on id collision so the challenge set is consistent.
+        by_id = {c.id: c for c in bank}
+        for c in weekly.celebrities:
+            by_id[c.id] = c
+        # Keep weekly three first, then the rest of the bank in file order.
+        ordered = list(weekly.celebrities)
+        seen = {c.id for c in ordered}
+        ordered.extend(c for c in bank if c.id not in seen)
+        return ordered
+    return list(weekly.celebrities)
+
+
+def public_card(c: Celebrity) -> dict[str, Any]:
+    """JSON for the client. Never includes a reference-clip path or audio URL."""
+    card = {
+        "id": c.id,
+        "name": c.name,
+        "phrase": c.phrase,
+        "phrase_source": c.phrase_source,
+        "style_summary": (c.style_rubric or {}).get("summary", ""),
+        "has_reference": c.has_reference,
+        "dtmf": c.dtmf or None,
+    }
+    if c.has_reference and c.reference_clip:
+        card["attribution"] = c.reference_clip.get("attribution")
+        card["license"] = c.reference_clip.get("license")
+        card["source_url"] = c.reference_clip.get("source_url")
+        card["license_url"] = c.reference_clip.get("license_url")
+    return card
+
+
+def find_in(celebs: Iterable[Celebrity], celeb_id: str) -> Optional[Celebrity]:
+    return next((c for c in celebs if c.id == celeb_id), None)

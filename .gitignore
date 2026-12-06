@@ -1,0 +1,41 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Virtualenvs
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# App data: SQLite DB, uploaded takes, TTS cache, celebrity-bank audio
+data/
+
+# Hidden reference clips and local sample takes (never commit celebrity audio)
+references/*.wav
+!references/README.md
+samples/*.wav
+
+# Models (download with scripts/download_models.sh; do not commit)
+*.onnx
+*.onnx.json
+models/
+.cache/
+*.gguf
+*.bin
+
+# Database files anywhere
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Local tool caches / OS
+.DS_Store
+bin/ffmpeg
+bin/ffprobe

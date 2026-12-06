@@ -1,0 +1,94 @@
+{
+  "week_id": "2026-W49",
+  "title": "Launch Week",
+  "starts": "2026-11-30",
+  "ends": "2026-12-13",
+  "shared_phrase": null,
+  "scoring_overrides": null,
+  "celebrities": [
+    {
+      "id": "jack-nicholson",
+      "name": "Jack Nicholson",
+      "aliases": ["jack nicholson", "nicholson", "jack", "nick", "jack nickelson"],
+      "dtmf": "1",
+      "phrase": {
+        "text": "All the world's a stage, and all the men and women merely players. They have their exits and their entrances, and one man in his time plays many parts.",
+        "source": "William Shakespeare, As You Like It, Act II, Scene VII (public domain)"
+      },
+      "reference_clip": null,
+      "style_rubric": {
+        "summary": "Laid-back, knowing drawl that can snap into sudden intensity.",
+        "traits": [
+          "relaxed, slightly nasal drawl with stretched vowels",
+          "sly, amused delivery, as if sharing a private joke",
+          "unpredictable dynamics: easygoing, then a sudden sharp burst",
+          "playful menace built with pauses before key words",
+          "wide pitch swings for emphasis"
+        ],
+        "avoid": ["reciting famous film lines", "slurs or mocking any group"]
+      },
+      "delivery_profile": {
+        "rate_sps": [2.8, 4.2],
+        "pitch_var_st": [3.0, 7.0],
+        "pause_ratio": [0.15, 0.40],
+        "energy_var_db": [7.0, 14.0]
+      }
+    },
+    {
+      "id": "jason-statham",
+      "name": "Jason Statham",
+      "aliases": ["jason statham", "statham", "jason", "stat ham", "jason stathem", "the stath"],
+      "dtmf": "2",
+      "phrase": {
+        "text": "Jack and Jill went up the hill to fetch a pail of water. Jack fell down and broke his crown, and Jill came tumbling after. Up Jack got, and home did trot, as fast as he could caper.",
+        "source": "Traditional English nursery rhyme (public domain)"
+      },
+      "reference_clip": null,
+      "style_rubric": {
+        "summary": "Low, gravelly, clipped London delivery with controlled intensity.",
+        "traits": [
+          "low, gravelly register with a rough edge",
+          "clipped working-class London accent, dropped consonants",
+          "terse, no-nonsense phrasing; short punchy units",
+          "flat, controlled affect, intensity held in reserve",
+          "little pitch movement; emphasis through force, not melody"
+        ],
+        "avoid": ["reciting famous film lines", "slurs or mocking any group"]
+      },
+      "delivery_profile": {
+        "rate_sps": [3.4, 5.0],
+        "pitch_var_st": [1.0, 3.5],
+        "pause_ratio": [0.05, 0.25],
+        "energy_var_db": [4.0, 10.0]
+      }
+    },
+    {
+      "id": "morgan-freeman",
+      "name": "Morgan Freeman",
+      "aliases": ["morgan freeman", "freeman", "morgan", "morgan freedman"],
+      "dtmf": "3",
+      "phrase": {
+        "text": "Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal.",
+        "source": "Abraham Lincoln, Gettysburg Address, 1863 (public domain)"
+      },
+      "reference_clip": null,
+      "style_rubric": {
+        "summary": "Deep, warm, unhurried narrator gravitas.",
+        "traits": [
+          "deep, resonant, warm tone",
+          "slow, measured, even pace",
+          "deliberate pauses that let lines land",
+          "calm, wise, storytelling warmth with a soft Southern lilt",
+          "gentle, controlled pitch movement; never shouty"
+        ],
+        "avoid": ["reciting famous film lines", "slurs or mocking any group"]
+      },
+      "delivery_profile": {
+        "rate_sps": [2.2, 3.6],
+        "pitch_var_st": [1.5, 4.5],
+        "pause_ratio": [0.20, 0.45],
+        "energy_var_db": [4.0, 9.0]
+      }
+    }
+  ]
+}

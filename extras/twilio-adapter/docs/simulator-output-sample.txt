@@ -1,0 +1,47 @@
+== 21 Seconds call simulator (server http://127.0.0.1:59691, LLM=mock, STT=whisper, mode=profile)
+
+[1] POST /twilio/voice -> <ConversationRelay url=ws://127.0.0.1:59691/ws voice=en-US-Chirp3-HD-Charon>
+     HOST | Welcome to Twenty-One Seconds, the impressions hotline! I'm your host, Max Volume. Quick note: Parody. Not affiliated with or endorsed by anyone named. Your impression gets recorded so we can score it. This week's challenge: Jack Nicholson, Jason Statham, and Morgan Freeman. Everybody reads the same line, in your own voice, twenty-one seconds max. Who are you taking on? Say a name, or press 1 for Jack Nicholson; press 2 for Jason Statham; press 3 for Morgan Freeman.
+
+[2] Conversation Relay session (intro)
+   CALLER | I'll do JASON STATHAM
+     HOST | Jason Statham! Bold. Here's your line, word for word: Jack and Jill went up the hill to fetch a pail of water. Jack fell down and broke his crown, and Jill came tumbling after. Up Jack got, and home did trot, as fast as he could caper. Say ready when you want the countdown, or say repeat to hear it again.
+   CALLER | ready
+     HOST | Locking you in for Jason Statham. Your own voice, give it everything. Countdown, then the beep, then you are on. Here we go!
+    RELAY | end session, handoffData={"action": "record", "celebrity_id": "jason-statham", "week_id": "2026-W49"}
+
+[3] POST /twilio/connect-action -> <Say>Three. Two. One.</Say> <Record maxLength=21 playBeep=true finishOnKey=#>
+   CALLER | [performs 21-second take: take-jason-statham.wav] ... BZZZT
+
+[4] POST /twilio/recorded -> <Play>http://127.0.0.1:59691/static/buzzer.wav</Play> + <ConversationRelay phase=verdict>
+     HOST | Time! Our judges are scoring your take. Hang tight.
+
+[5] Conversation Relay session (verdict)
+     HOST | The judges have spoken! Your Jason Statham scored 86 out of 100. Pace 10, energy 3, pitch 10, style 8, out of ten. You hit 36 of 38 words. Somebody check the studio, because the roof just came off! Want to post your take to the public gallery so people can vote on it? Say yes or no. Or press 1 for yes, 2 for no.
+   CALLER | Yes, post it!
+     HOST | Posted! It's live in this week's gallery, where people can listen and vote. Want another go? Say again, or say goodbye.
+   CALLER | goodbye
+     HOST | Thanks for playing Twenty-One Seconds! Parody. Not affiliated with or endorsed by anyone named. Goodbye!
+    RELAY | end session, handoffData={"action": "hangup"}
+
+[6] POST /twilio/connect-action -> <Hangup/>
+
+[7] Take ba34307677ca49a1: status=posted, caller stored as hash 6dbbc6274ad1..., raw number in DB: False
+    transcript: 'Jack and Jill went up the hill to fetch a pail of water. Jack fell down and broke his crown and Jill came tumbling after. Up Jack got and home did try as fast as he could capper.'
+    AI score 86.3 (profile mode, style via heuristic)
+      delivery_profile        32.64 / 40.0   (raw 0.816)
+      script_accuracy         18.95 / 20.0   (raw 0.947)
+      style                   21.22 / 25.0   (raw 0.849)
+      commitment              13.48 / 15.0   (raw 0.899)
+      breakdown: {'pace': 10.0, 'energy': 2.6, 'pitch': 10.0, 'style_match': 8.5}
+
+[8] Web: gallery, votes, leaderboard
+    /gallery lists take: True; disclaimer shown: True
+    /media/ba34307677ca49a1.wav -> 200
+    voter 1 rates 5: ok=True votes=1 blended=87.4
+    voter 2 rates 4: ok=True votes=2 blended=86.5
+    voter 3 rates 5: ok=True votes=3 blended=87.3
+    same browser votes twice -> HTTP 409 already_voted
+    leaderboard: [{'take_id': 'ba34307677ca49a1', 'name': 'Rogue Moose', 'celebrity_id': 'jason-statham', 'ai_score': 86.3, 'votes': 3, 'avg_rating': 4.67, 'blended': 87.3}]
+
+== simulation complete

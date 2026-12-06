@@ -1,0 +1,38 @@
+{
+  "weights": {
+    "with_reference": {
+      "reference_similarity": 40,
+      "script_accuracy": 20,
+      "style": 25,
+      "commitment": 15
+    },
+    "without_reference": {
+      "delivery_profile": 40,
+      "script_accuracy": 20,
+      "style": 25,
+      "commitment": 15
+    }
+  },
+  "reference_similarity_parts": {
+    "pitch_contour": 0.25,
+    "energy_contour": 0.35,
+    "speaking_rate": 0.2,
+    "pause_timing": 0.2
+  },
+  "leaderboard": {
+    "ai_weight": 0.5,
+    "crowd_weight": 0.5,
+    "prior_votes": 5,
+    "min_votes_to_show_crowd": 1
+  },
+  "reactions": {
+    "cheer_at": 75,
+    "roast_below": 50
+  },
+  "max_take_seconds": 21,
+  "voting": {
+    "per_ip_per_take": 5,
+    "per_ip_per_hour": 60,
+    "reports_to_auto_hide": 3
+  }
+}

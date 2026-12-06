@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0c1d">
+<title>{% block title %}{{ SHOW_NAME }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-tab="{{ tab }}">
+<div class="app">
+  <header class="top">
+    <a class="logo" href="/">21<span>seconds</span></a>
+  </header>
+  <p class="disclaimer" role="note">{{ DISCLAIMER }}</p>
+  <main>{% block body %}{% endblock %}</main>
+  <nav class="tabs" aria-label="Main">
+    <a href="/" class="{% if tab=='generate' %}on{% endif %}" aria-current="{% if tab=='generate' %}page{% endif %}">
+      <i>✦</i><span>Generate</span></a>
+    <a href="/challenge" class="{% if tab=='challenge' %}on{% endif %}" aria-current="{% if tab=='challenge' %}page{% endif %}">
+      <i>❸</i><span>Challenge</span></a>
+    <a href="/gallery" class="{% if tab=='gallery' %}on{% endif %}" aria-current="{% if tab=='gallery' %}page{% endif %}">
+      <i>▶</i><span>Gallery</span></a>
+    <a href="/leaderboard" class="{% if tab=='leaderboard' %}on{% endif %}" aria-current="{% if tab=='leaderboard' %}page{% endif %}">
+      <i>▲</i><span>Board</span></a>
+  </nav>
+</div>
+{% block scripts %}{% endblock %}
+</body></html>

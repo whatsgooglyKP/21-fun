@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+<h1>{{ SHOW_NAME }}</h1>
+<p class="tag">The impressions hotline. Call in, pick a name, read the line in your own voice. Twenty-one seconds, then the buzzer.</p>
+{% if phone %}<p class="phone">Call <strong>{{ phone }}</strong></p>{% else %}<p class="phone muted">Hotline number coming soon</p>{% endif %}
+</section>
+<section>
+<h2>This week's challenge: {{ ch.title }} <small>({{ ch.week_id }})</small></h2>
+<ol class="targets">
+{% for c in ch.celebrities %}
+<li><span class="key">{{ c.dtmf }}</span><div><h3>{{ c.name }}</h3>
+<p class="phrase">&ldquo;{{ c.phrase }}&rdquo;</p>
+<p class="src">Line: {{ c.phrase_source }}</p>
+<p class="rubric">Go for: {{ c.style_rubric.summary }}</p></div></li>
+{% endfor %}
+</ol>
+</section>
+<section class="how"><h2>How scoring works</h2>
+<p>Your take is scored out of 100 on script accuracy, delivery (pace, energy, pitch, pauses), style match, and commitment. Posted takes get crowd votes, and the leaderboard blends the AI score with the crowd. The board resets every week.</p>
+<p>Nothing is posted unless you say yes on the call.</p></section>
+{% set refs = ch.celebrities | selectattr("reference_clip") | list %}
+{% if refs %}<section class="attrib"><h2>Scoring reference attributions</h2>
+<p>Some lines are scored against a hidden reference clip. The clip audio is never played or published.</p>
+<ul>{% for c in refs %}<li>{{ c.name }}: {{ c.reference_clip.attribution }}, <a href="{{ c.reference_clip.source_url }}" rel="nofollow">source</a>, licensed {{ c.reference_clip.license }}{% if c.reference_clip.license_url %} (<a href="{{ c.reference_clip.license_url }}" rel="nofollow">license</a>){% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

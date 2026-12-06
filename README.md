@@ -1,0 +1,134 @@
+# 21 Seconds
+
+> **Parody. Not affiliated with or endorsed by anyone named.**
+
+A standalone impressions game. Open the site, swipe a celebrity card, and perform the line **in your own voice**. You get 21 seconds, then the buzzer. The app scores your take, roasts you or cheers you on, and asks whether you want to post it. Only if you say yes does the take go to the public gallery, where people listen and vote. The leaderboard blends the AI score with the crowd and resets every week.
+
+Free to play: no payments, tips, ads, or prizes.
+
+## Try it
+
+```bash
+cd impressions-hotline
+./scripts/start.sh
+```
+
+Then open http://127.0.0.1:8000 and allow the microphone when you record.
+
+- **Generate** (home): a swipeable card, like a dating-app deck. Swipe left or tap Skip for a new name. Swipe right or tap Record to start the 3-2-1 countdown and a 21-second capture. Arrow keys work too.
+- **Challenge**: this week's three celebrities as cards, each with their own phrase and a source credit.
+- **Gallery**: posted takes you can listen to, vote on, and report.
+- **Leaderboard**: AI score blended with crowd votes, reset weekly.
+
+The host lines use free local Piper TTS when those voices are on disk, and otherwise the browser's built-in speech synthesis. Scoring uses a deterministic local scorer unless you set an LLM key. Nothing here needs an account.
+
+If a celebrity bank file is present at `data/celebrity-bank/celebrity_bank.json`, the Generate deck draws from it (plus the weekly three). If that file is missing, it falls back to this week's three profiles. A separate worker produces the bank; this app only reads it.
+
+## Status
+
+This is a local MVP, tested on one machine with **no paid APIs and no spend**. A live production deploy has not been done.
+
+| Piece | State |
+|---|---|
+| Swipeable Generate deck (touch, mouse, buttons, arrow keys) | Built and unit-tested |
+| 21 s browser capture, countdown, buzzer | Built. Exercised by the web test suite (file upload) |
+| Scoring (audio features, script accuracy, style, commitment) | Built. Runs locally for free |
+| Hidden reference-clip grading (DTW) | Built. Tested only with **locally generated stand-in WAVs**. No celebrity audio is included |
+| LLM style judge | Provider-agnostic (OpenAI / Anthropic / Gemini via HTTPS). **Mock by default** |
+| Take transcription | Local faster-whisper (free, CPU), or none |
+| Gallery, voting, report button, admin takedown, weekly leaderboard | Built and tested |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U[You, in the browser] -->|swipe or tap Record| R[3-2-1 countdown]
+    R --> M[21-second MediaRecorder + buzzer]
+    M -->|upload WAV/WebM| S[App server]
+    S --> STT[Local speech-to-text]
+    S --> F[Audio features: pace, pitch, energy, pauses]
+    STT --> SA[Script accuracy vs locked phrase]
+    F --> M2{Hidden reference clip?}
+    M2 -- yes --> DTW[DTW vs reference contours]
+    M2 -- no --> P[Delivery vs style profile]
+    SA --> TOT[Weighted score / 100]
+    DTW --> TOT
+    P --> TOT
+    TOT --> V[On-screen + spoken verdict]
+    V --> C{Post it?}
+    C -- yes, and filter passes --> G[Gallery + votes + weekly leaderboard]
+    C -- no, or hang-up --> X[Audio deleted, stays private]
+```
+
+```mermaid
+flowchart LR
+    A[take.wav] --> F[audio_features]
+    A --> STT[faster-whisper] --> SA[script_match]
+    F --> M{reference clip?}
+    M -- yes --> R[DTW pitch + energy, rate, pauses]
+    M -- no --> P[delivery vs profile ranges]
+    F --> ST[style judge]
+    SA --> ST
+    F --> CM[commitment]
+    R & P & SA & ST & CM --> W[config/scoring.json weights]
+```
+
+Code map: `app/main.py` (pages and APIs), `app/static/app.js` + `swipe.js` (Generate tab), `app/services.py`, `app/scoring.py`, `app/audio_features.py`, `app/bank.py` (optional celebrity pool), `app/challenges.py` (weekly JSON), `app/db.py`.
+
+## Weekly challenge config
+
+Each week is one JSON file in `challenges/`. The newest file whose `starts` date has passed is the live week. Each celebrity has a **locked phrase** of 1-2 sentences (3 max) that every caller reads, a style rubric (general delivery traits, no quotes), and a delivery profile. Week 1 uses public-domain text only (Shakespeare, a nursery rhyme, the Gettysburg Address). No movie lines.
+
+Optional `reference_clip`: `path`, `source_url`, `license`, `attribution`, `transcript`, `start_s`, `end_s`. Only CC or public-domain licenses are accepted, and the trimmed duration must be 10-21 s. The clip is a hidden scoring reference only: the app never plays it or publishes it, WAVs in `references/` are git-ignored, and `/references/*` returns 404. Trim a local file you already have with:
+
+```bash
+./venv/bin/python scripts/ingest_reference.py --input ./local.wav --start 2 --end 18 --output references/name.wav
+```
+
+See `docs/LICENSED_CLIPS.md` for clip research on the week-1 names. Until a properly licensed clip is in place, the app uses the public-domain phrase and style-profile grading.
+
+## Scoring (out of 100, configurable in `config/scoring.json`)
+
+| Component | With reference clip | Without |
+|---|---|---|
+| Reference similarity (DTW pitch + energy, speaking rate, pause timing) | 40 | - |
+| Delivery vs. style profile | - | 40 |
+| Script accuracy (word-level match vs. locked phrase) | 20 | 20 |
+| Style rubric (LLM, or free heuristic in mock mode) | 25 | 25 |
+| Commitment | 15 | 15 |
+
+Off-script takes (fewer than half the phrase words) have delivery and reference credit scaled down. The leaderboard is `0.5 * AI + 0.5 * crowd`, with crowd stars shrunk toward the AI score until about 5 votes arrive. DTW constants were tuned only on synthetic voices and need recalibrating with real impressions.
+
+## Safety rules built in
+
+- **Parody positioning.** Celebrity names only: no photos, no real audio, no voice cloning. The host never imitates anyone. The disclaimer appears on every screen.
+- **Consent.** Nothing is posted without an explicit "Post it". If you keep it private, the audio is deleted.
+- **Content filter** on the transcript before posting, plus a report button (auto-hides after 3 reports) and `POST /admin/takedown/{id}` with `X-Admin-Token`.
+- **Privacy.** Caller ids and IPs are stored only as salted HMAC hashes and never displayed. Gallery names are random ("Quick Gecko").
+- **No transactions.** No payment code or dependencies (`tests/test_policy.py` enforces this).
+- **Secrets.** `.env` is git-ignored. `.env.example` has placeholders only.
+
+## Hosting (Render, free plan)
+
+A `render.yaml` Blueprint defines a single **free** web service named `21-fun`.
+There is no paid disk, database, or instance type. Render injects `PORT`; the
+process listens on `0.0.0.0`.
+
+The free plan's filesystem is ephemeral: the SQLite database and uploaded takes
+are stored under `data/` and disappear on each deploy or restart. That is fine
+for a demo. Free instances also spin down after idle time, so the first request
+after a nap can take a while.
+
+Local models (Piper, Whisper) are not in the repo. Download them when you want
+them with `./scripts/download_models.sh`. The Render demo runs without them
+(`TAKE_STT=none`, browser speech synthesis for host lines).
+
+## Tests
+
+```bash
+./venv/bin/python -m pytest
+```
+
+## License
+
+MIT. See `LICENSE`. Piper voices used for local samples live in `../voice-identities/tts-models/` (see `SOURCE.txt` there). Generated sample WAVs are not committed.

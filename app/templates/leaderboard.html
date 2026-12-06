@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard · {{ SHOW_NAME }}{% endblock %}
+{% block body %}
+<h1>Leaderboard <small>{{ ch.week_id }}</small></h1>
+<p class="muted">Final score blends the AI score with crowd votes. Resets every week.</p>
+<table class="board"><thead><tr><th>#</th><th>Caller</th><th>Impression</th><th>AI</th><th>Votes</th><th>Score</th></tr></thead><tbody>
+{% for r in rows %}<tr>
+  <td>{{ loop.index }}</td>
+  <td>{{ r.display_name }}</td>
+  <td>{{ names.get(r.celebrity_id, r.celebrity_name or r.celebrity_id) }}</td>
+  <td>{{ r.ai_score|round|int }}</td>
+  <td>{{ r.votes }}{% if r.votes %} ({{ '%.1f'|format(r.avg_rating) }}★){% endif %}</td>
+  <td><strong>{{ r.blended }}</strong></td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">No posted takes yet.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

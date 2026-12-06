@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Weekly Challenge · {{ SHOW_NAME }}{% endblock %}
+{% block body %}
+<section class="challenge-page">
+  <h1>This week's challenge</h1>
+  <p class="sub">{{ ch.title }} <small>{{ ch.week_id }}</small></p>
+  <p class="lede">Three names. Each has its own line. Record in your own voice, twenty-one seconds max.</p>
+  <div class="week-grid">
+    {% for c in ch.celebrities %}
+    <article class="week-card">
+      <span class="pill">{{ c.name }}</span>
+      <p class="phrase">&ldquo;{{ c.phrase }}&rdquo;</p>
+      {% if c.phrase_source %}
+      <p class="src credit">{% if c.has_reference and c.reference_clip %}<a href="{{ c.reference_clip.source_url }}" rel="nofollow noopener" target="_blank">{{ c.phrase_source }}</a>
+        {% else %}{{ c.phrase_source }}{% endif %}</p>
+      {% endif %}
+      <p class="rubric">{{ c.style_rubric.summary }}</p>
+      <a class="btn record slim" href="/?celeb={{ c.id }}">Record this</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% set refs = ch.celebrities | selectattr("has_reference") | list %}
+  {% if refs %}
+  <section class="attrib">
+    <h2>Scoring reference attributions</h2>
+    <p>Some lines are scored against a hidden reference clip. That audio is never played or published.</p>
+    <ul>{% for c in refs %}<li>{{ c.name }}: {{ c.reference_clip.attribution }},
+      <a href="{{ c.reference_clip.source_url }}" rel="nofollow">source</a>,
+      licensed {{ c.reference_clip.license }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

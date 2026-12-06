@@ -1,0 +1,12 @@
+# Core server (no payment, ads, or billing libraries, by design)
+fastapi==0.165.2
+uvicorn==0.55.0
+websockets==17.4
+httpx==0.29.0
+jinja2==3.1.6
+python-multipart==0.0.34
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+# Tests
+pytest==9.2.0
