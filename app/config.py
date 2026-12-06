@@ -7,6 +7,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+COMMITTED_BANK = ROOT / "app" / "content" / "celebrity_bank.json"
+LEGACY_BANK = ROOT / "data" / "celebrity-bank" / "celebrity_bank.json"
+
+
+def default_bank_path() -> Path:
+    """Prefer the committed bank; fall back to a local data/ copy if present."""
+    if COMMITTED_BANK.exists():
+        return COMMITTED_BANK
+    return LEGACY_BANK
+
 
 def _load_dotenv(path: Path) -> None:
     if not path.exists():
@@ -48,7 +58,7 @@ class Settings:
     recordings_dir: Path = ROOT / "data" / "recordings"
     challenges_dir: Path = ROOT / "challenges"
     scoring_config: Path = ROOT / "config" / "scoring.json"
-    celebrity_bank: Path = ROOT / "data" / "celebrity-bank" / "celebrity_bank.json"
+    celebrity_bank: Path = COMMITTED_BANK
     piper_bin: Path = ROOT / "venv" / "bin" / "piper"
     piper_model: Path = ROOT.parent / "voice-identities" / "tts-models" / "en_US-ryan-high.onnx"
     tts_cache: Path = ROOT / "data" / "tts-cache"
@@ -70,7 +80,7 @@ def load_settings() -> Settings:
         recordings_dir=_path("RECORDINGS_DIR", ROOT / "data" / "recordings"),
         challenges_dir=_path("CHALLENGES_DIR", ROOT / "challenges"),
         scoring_config=_path("SCORING_CONFIG", ROOT / "config" / "scoring.json"),
-        celebrity_bank=_path("CELEBRITY_BANK", ROOT / "data" / "celebrity-bank" / "celebrity_bank.json"),
+        celebrity_bank=_path("CELEBRITY_BANK", default_bank_path()),
         piper_bin=_path("PIPER_BIN", ROOT / "venv" / "bin" / "piper"),
         piper_model=_path("PIPER_MODEL", ROOT.parent / "voice-identities" / "tts-models" / "en_US-ryan-high.onnx"),
         tts_cache=_path("TTS_CACHE", ROOT / "data" / "tts-cache"),

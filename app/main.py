@@ -61,7 +61,7 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
         }
 
     # ----- pages
-    @app.get("/", response_class=HTMLResponse)
+    @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def generate(request: Request):
         return tpl.TemplateResponse(request, "generate.html", page_ctx(request, tab="generate"))
 
@@ -188,8 +188,8 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
             raise HTTPException(404)
         return {"ok": True}
 
-    @app.get("/healthz")
-    @app.get("/health")
+    @app.api_route("/healthz", methods=["GET", "HEAD"])
+    @app.api_route("/health", methods=["GET", "HEAD"])
     async def healthz():
         return {"ok": True, "week": hl.challenge().week_id, "llm": hl.llm.name,
                 "stt": hl.transcriber.name, "pool": len(hl.pool())}

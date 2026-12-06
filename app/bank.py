@@ -1,8 +1,8 @@
 """Celebrity pool for the Generate screen.
 
-Reads data/celebrity-bank/celebrity_bank.json when present (produced by a separate
-worker; this module never writes that folder). Falls back to the current week's
-three challenge profiles if the file is missing or unreadable.
+Reads the committed bank at app/content/celebrity_bank.json (override with
+CELEBRITY_BANK). Falls back to the current week's three challenge profiles if
+the file is missing or unreadable.
 """
 from __future__ import annotations
 
@@ -94,8 +94,11 @@ def load_bank_file(path: Path, root: Optional[Path] = None) -> list[Celebrity]:
     except (OSError, json.JSONDecodeError):
         return []
     if root is None:
-        # data/celebrity-bank/celebrity_bank.json -> project root; otherwise treat path.parent as root
-        root = path.parent.parent.parent if path.parent.name == "celebrity-bank" else path.parent
+        # app/content/celebrity_bank.json or data/celebrity-bank/celebrity_bank.json -> project root
+        if path.parent.name in {"content", "celebrity-bank"}:
+            root = path.parent.parent.parent if path.parent.name == "celebrity-bank" or path.parent.parent.name == "app" else path.parent.parent
+        else:
+            root = path.parent
     out, seen = [], set()
     for item in _items(raw):
         c = celebrity_from_dict(item, root)

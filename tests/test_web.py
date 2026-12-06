@@ -142,3 +142,12 @@ def test_gitignore_hides_reference_wavs():
     gi = (ROOT / ".gitignore").read_text()
     assert "references/*.wav" in gi
     assert "data/" in gi
+
+
+def test_head_on_root_and_health(env):
+    c, *_ = env
+    for path in ("/", "/health", "/healthz"):
+        r = c.head(path)
+        assert r.status_code == 200, (path, r.status_code, r.text)
+        assert r.content == b""
+    assert c.get("/health").json()["ok"]

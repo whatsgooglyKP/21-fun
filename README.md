@@ -22,7 +22,7 @@ Then open http://127.0.0.1:8000 and allow the microphone when you record.
 
 The host lines use free local Piper TTS when those voices are on disk, and otherwise the browser's built-in speech synthesis. Scoring uses a deterministic local scorer unless you set an LLM key. Nothing here needs an account.
 
-If a celebrity bank file is present at `data/celebrity-bank/celebrity_bank.json`, the Generate deck draws from it (plus the weekly three). If that file is missing, it falls back to this week's three profiles. A separate worker produces the bank; this app only reads it.
+The Generate deck draws from the committed 101-celebrity bank at `app/content/celebrity_bank.json` (plus the weekly three). Override the path with `CELEBRITY_BANK`. If the file is missing or unreadable, the deck falls back to this week's three profiles.
 
 ## Status
 
