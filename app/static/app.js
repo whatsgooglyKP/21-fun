@@ -261,12 +261,6 @@
     const gen = ++sessionGen;
     rec.celeb = celeb;
     rec.origin = origin || "generator";
-    showOverlay("Your line", "Read this in your own voice.", {
-      keepLine: true,
-      fn: function () { showLine(celeb, false); bindRecordActions(celeb, rec.origin); }
-    });
-    await speak(celeb.name + ". Here's your line. " + celeb.phrase);
-    if (stale(gen)) return;
     showOverlay("Get ready", "", {
       keepLine: true,
       fn: function () {
@@ -278,7 +272,6 @@
     for (const n of [3, 2, 1]) {
       if (stale(gen)) return;
       ovCount.textContent = String(n);
-      speak(String(n));
       await sleep(900);
     }
     if (stale(gen)) return;

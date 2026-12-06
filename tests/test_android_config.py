@@ -30,3 +30,16 @@ def test_no_signing_material_tracked():
         assert bad not in out, bad
     tracked = (ANDROID / "twa-manifest.json").read_text()
     assert "password" not in tracked.lower()
+
+
+def test_android_app_label_and_version():
+    twa = json.loads((ANDROID / "twa-manifest.json").read_text())
+    assert twa["name"] == "..2-1 fun" and twa["launcherName"] == "..2-1 fun"
+    assert twa["appVersion"] == "1.0.1" and twa["appVersionName"] == "1.0.1"
+    assert twa["appVersionCode"] == 2
+    gradle = (ANDROID / "app/build.gradle").read_text()
+    assert "versionCode 2" in gradle and 'versionName "1.0.1"' in gradle
+    assert "name: '..2-1 fun'" in gradle and "launcherName: '..2-1 fun'" in gradle
+    # Package id and host stay the same.
+    assert twa["packageId"] == "com.whatsgooglykp.twentyonefun"
+    assert twa["host"] == "two1-fun.onrender.com"

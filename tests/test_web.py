@@ -167,3 +167,15 @@ def test_record_overlay_keeps_karaoke_line(env):
     js = c.get("/static/app.js").text
     assert "showLine" in js and "startKaraoke" in js
     assert "ov-retry" in js and "ov-skip" in js
+
+
+def test_record_does_not_read_the_line_aloud(env):
+    c, *_ = env
+    js = c.get("/static/app.js").text
+    assert "Here's your line" not in js
+    assert "speak(String(n))" not in js
+    assert "Here's your line. " not in js
+    # Countdown is visual only; a short beep/buzzer starts and ends the take.
+    assert "buzzer.play()" in js
+    # Host may still speak the verdict after scoring, but not the quote.
+    assert "speak(data.verdict" in js

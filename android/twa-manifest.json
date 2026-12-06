@@ -1,11 +1,11 @@
 {
   "packageId": "com.whatsgooglykp.twentyonefun",
   "host": "two1-fun.onrender.com",
-  "name": "21-fun",
-  "launcherName": "21-fun",
+  "name": "..2-1 fun",
+  "launcherName": "..2-1 fun",
   "display": "standalone",
-  "themeColor": "#0f0c1d",
-  "themeColorDark": "#0f0c1d",
+  "themeColor": "#F22F46",
+  "themeColorDark": "#F22F46",
   "navigationColor": "#0f0c1d",
   "navigationColorDark": "#0f0c1d",
   "navigationDividerColor": "#0f0c1d",
@@ -20,8 +20,8 @@
     "path": "/workspace/twilio-voice-hack/android-keys/21-fun-release.jks",
     "alias": "twentyonefun"
   },
-  "appVersionName": "1.0.0",
-  "appVersionCode": 1,
+  "appVersionName": "1.0.1",
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://two1-fun.onrender.com/manifest.webmanifest",
@@ -39,5 +39,5 @@
   ],
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
-  "appVersion": "1.0.0"
+  "appVersion": "1.0.1"
 }

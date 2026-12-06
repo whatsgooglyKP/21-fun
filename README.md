@@ -1,4 +1,4 @@
-# 21 Seconds
+# ..2-1 fun
 
 > **Parody. Not affiliated with or endorsed by anyone named.**
 

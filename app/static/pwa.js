@@ -31,7 +31,7 @@
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
     deferred = e;
-    text.textContent = "Install 21-fun on your phone for full-screen play.";
+    text.textContent = "Install ..2-1 fun on your phone for full-screen play.";
     btn.hidden = false;
     show();
   });
