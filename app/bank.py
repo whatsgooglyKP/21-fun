@@ -86,9 +86,26 @@ def _items(raw: Any) -> list[dict[str, Any]]:
     return []
 
 
+_BANK_CACHE: dict = {}
+
+
 def load_bank_file(path: Path, root: Optional[Path] = None) -> list[Celebrity]:
+    """Parse the bank once per file version (path + mtime + size) so a 1,000-entry JSON isn't re-read per request."""
     if not path.exists():
         return []
+    try:
+        st = path.stat()
+    except OSError:
+        return []
+    key = (str(path), st.st_mtime_ns, st.st_size, str(root))
+    if key not in _BANK_CACHE:
+        if len(_BANK_CACHE) > 8:
+            _BANK_CACHE.clear()
+        _BANK_CACHE[key] = _load_bank_file(path, root)
+    return list(_BANK_CACHE[key])
+
+
+def _load_bank_file(path: Path, root: Optional[Path] = None) -> list[Celebrity]:
     try:
         raw = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError):

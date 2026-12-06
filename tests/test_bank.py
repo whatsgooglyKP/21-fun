@@ -1,3 +1,4 @@
+import re
 import json
 
 from app.bank import generator_pool, load_bank_file, public_card
@@ -53,21 +54,22 @@ def test_skips_four_sentence_profiles(week1, tmp_path):
 
 
 
-def test_committed_bank_loads_101(week1):
+def test_committed_bank_loads_full_pool(week1):
     from app.config import COMMITTED_BANK, default_bank_path, load_settings
     assert COMMITTED_BANK.exists()
     assert default_bank_path() == COMMITTED_BANK
     bank = load_bank_file(COMMITTED_BANK, ROOT)
-    assert len(bank) == 101
+    n = json.loads(COMMITTED_BANK.read_text())["count"]
+    assert n >= 700 and len(bank) == n
     ids = [c.id for c in bank]
-    assert len(set(ids)) == 101
+    assert len(set(ids)) == n
     names = {c.name for c in bank}
     assert {"Jack Nicholson", "Jason Statham", "Morgan Freeman", "Christopher Walken"} <= names
     assert all(c.reference_clip is None and not c.has_reference for c in bank)
     phrases = [c.phrase.strip().lower() for c in bank]
-    assert all(p for p in phrases) and len(set(phrases)) == 101
+    assert all(p for p in phrases) and len(set(phrases)) == n
     pool = generator_pool(COMMITTED_BANK, week1, ROOT)
-    assert len(pool) == 101
+    assert len(pool) == n
     assert [c.id for c in pool[:3]] == [c.id for c in week1.celebrities]
     # Settings default points at the committed file
     assert load_settings().celebrity_bank == COMMITTED_BANK
@@ -82,9 +84,10 @@ def test_committed_bank_is_used_by_app(tmp_settings, week1):
     hl = Hotline(tmp_settings)
     with TestClient(create_app(tmp_settings, hl)) as c:
         health = c.get("/health").json()
-        assert health["ok"] and health["pool"] == 101
+        n = json.loads(COMMITTED_BANK.read_text())["count"]
+        assert health["ok"] and health["pool"] == n
         pool = c.get("/api/pool").json()["celebrities"]
-        assert len(pool) == 101
+        assert len(pool) == n
         ids = [x["id"] for x in pool]
         assert ids[:3] == [c.id for c in week1.celebrities]
         # deck has more than the weekly three and they vary
@@ -92,3 +95,26 @@ def test_committed_bank_is_used_by_app(tmp_settings, week1):
         for card in pool:
             assert card["name"] and card["phrase"]
             assert "path" not in card and "reference_clip" not in card
+
+
+ARCHAIC = re.compile(r"(?<![\w'])(thee|thou|thy|hath|doth|'tis|ere|wherefore)(?![\w'])", re.I)
+
+
+def test_committed_bank_uses_modern_language_only():
+    """Owner rule: no Shakespeare, no King James Bible, no archaic wording in any phrase."""
+    from app.config import COMMITTED_BANK
+    raw = json.loads(COMMITTED_BANK.read_text())
+    bad = []
+    for c in raw["celebrities"]:
+        p = c["phrase"]
+        src = (p["source"] + " " + p.get("source_url", "")).lower()
+        if ARCHAIC.search(p["text"].replace("\u2019", "'")) or "shakespeare" in src or "king james" in src:
+            bad.append(c["id"])
+    assert bad == []
+    assert all(c["phrase"]["text_verified"] for c in raw["celebrities"])
+
+
+def test_archaic_marker_regex_catches_examples():
+    for t in ["Wherefore art thou Romeo", "'Tis the season", "I come to thee", "Thy will be done", "He hath", "Ere long", "Doth protest"]:
+        assert ARCHAIC.search(t), t
+    assert not ARCHAIC.search("There were three ferrets here, tis-sue, thyme, and therefore heretics.")
