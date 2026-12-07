@@ -1,0 +1,18 @@
+{
+  "_comment": "PLACEHOLDER ONLY. Not a real Firebase project. Download the real google-services.json from the Firebase console (Project settings > Your apps > Android, package com.whatsgooglykp.twentyonefun.app), save it as app/google-services.json (git-ignored), and rebuild. Debug builds ignore it and talk to the local emulator.",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "demo-21fun",
+    "storage_bucket": "demo-21fun.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": { "package_name": "com.whatsgooglykp.twentyonefun.app" }
+      },
+      "api_key": [ { "current_key": "PLACEHOLDER_NOT_A_REAL_KEY" } ]
+    }
+  ],
+  "configuration_version": "1"
+}

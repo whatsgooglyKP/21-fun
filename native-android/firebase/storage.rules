@@ -1,0 +1,21 @@
+rules_version = '2';
+// Audio for posted takes: takes/{uid}/{takeId}.wav. Owner-only writes, audio types only, under 1 MB.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /takes/{uid}/{fileName} {
+      allow read: if request.auth != null;
+      // resource == null: no overwriting an existing take file.
+      allow create: if request.auth != null
+        && resource == null
+        && request.auth.uid == uid
+        && fileName.matches('[A-Za-z0-9_-]{1,64}[.](wav|m4a|aac|ogg|webm|3gp)')
+        && request.resource.size < 1024 * 1024
+        && request.resource.contentType.matches('audio/(wav|x-wav|wave|mp4|aac|ogg|webm|3gpp)');
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

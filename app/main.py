@@ -75,6 +75,11 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
     async def offline(request: Request):
         return tpl.TemplateResponse(request, "offline.html", {"request": request, "tab": "generate"})
 
+    @app.api_route("/privacy", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    async def privacy(request: Request):
+        # Privacy policy for the web app and the native Android app (Play Store listing links here).
+        return tpl.TemplateResponse(request, "privacy.html", {"request": request, "tab": "privacy"})
+
     @app.get("/.well-known/assetlinks.json")
     async def assetlinks():
         f = HERE.parent / "config" / "assetlinks.json"

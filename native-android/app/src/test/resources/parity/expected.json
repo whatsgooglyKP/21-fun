@@ -1,0 +1,134 @@
+[
+ {
+  "file": "calm.wav",
+  "celeb_id": "morgan-freeman",
+  "features": {
+   "duration_s": 12.0,
+   "speech_s": 10.65,
+   "speech_span_s": 11.67,
+   "active_ratio": 0.888,
+   "median_db": -19.775,
+   "energy_var_db": 10.947,
+   "pitch_median_hz": 109.666,
+   "pitch_var_st": 0.767,
+   "pitched_ratio": 0.913,
+   "syllables": 34,
+   "rate_sps": 2.913,
+   "pause_count": 2,
+   "pause_ratio": 0.087,
+   "clipped_ratio": 0.0
+  },
+  "total": 53.2,
+  "breakdown": {
+   "pace": 10.0,
+   "energy": 2.4,
+   "pitch": 2.3,
+   "style_match": 4.4
+  },
+  "components": {
+   "delivery_profile": {
+    "value": 0.4165,
+    "weight": 50.0,
+    "points": 20.83
+   },
+   "style": {
+    "value": 0.4374,
+    "weight": 31.25,
+    "points": 13.67
+   },
+   "commitment": {
+    "value": 1.0,
+    "weight": 18.75,
+    "points": 18.75
+   }
+  }
+ },
+ {
+  "file": "fast.wav",
+  "celeb_id": "jack-nicholson",
+  "features": {
+   "duration_s": 15.0,
+   "speech_s": 14.19,
+   "speech_span_s": 14.69,
+   "active_ratio": 0.946,
+   "median_db": -19.639,
+   "energy_var_db": 9.823,
+   "pitch_median_hz": 180.764,
+   "pitch_var_st": 1.888,
+   "pitched_ratio": 0.963,
+   "syllables": 72,
+   "rate_sps": 4.901,
+   "pause_count": 1,
+   "pause_ratio": 0.034,
+   "clipped_ratio": 0.0
+  },
+  "total": 57.8,
+  "breakdown": {
+   "pace": 5.7,
+   "energy": 10.0,
+   "pitch": 2.6,
+   "style_match": 4.9
+  },
+  "components": {
+   "delivery_profile": {
+    "value": 0.4869,
+    "weight": 50.0,
+    "points": 24.35
+   },
+   "style": {
+    "value": 0.4902,
+    "weight": 31.25,
+    "points": 15.32
+   },
+   "commitment": {
+    "value": 0.9683,
+    "weight": 18.75,
+    "points": 18.16
+   }
+  }
+ },
+ {
+  "file": "wide.wav",
+  "celeb_id": "guy-fieri",
+  "features": {
+   "duration_s": 18.0,
+   "speech_s": 16.11,
+   "speech_span_s": 17.7,
+   "active_ratio": 0.895,
+   "median_db": -19.638,
+   "energy_var_db": 10.324,
+   "pitch_median_hz": 143.592,
+   "pitch_var_st": 3.071,
+   "pitched_ratio": 0.932,
+   "syllables": 65,
+   "rate_sps": 3.672,
+   "pause_count": 3,
+   "pause_ratio": 0.09,
+   "clipped_ratio": 0.0
+  },
+  "total": 84.2,
+  "breakdown": {
+   "pace": 10.0,
+   "energy": 9.6,
+   "pitch": 3.9,
+   "style_match": 7.5
+  },
+  "components": {
+   "delivery_profile": {
+    "value": 0.8381,
+    "weight": 50.0,
+    "points": 41.9
+   },
+   "style": {
+    "value": 0.7535,
+    "weight": 31.25,
+    "points": 23.55
+   },
+   "commitment": {
+    "value": 1.0,
+    "weight": 18.75,
+    "points": 18.75
+   }
+  }
+ }
+]

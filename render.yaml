@@ -15,6 +15,10 @@ services:
     startCommand: uvicorn app.main:get_app --factory --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeployTrigger: commit
+    # The native Android app lives in native-android/ and is not part of the web service.
+    buildFilter:
+      ignoredPaths:
+        - native-android/**
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.5"

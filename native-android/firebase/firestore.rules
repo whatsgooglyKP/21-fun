@@ -1,0 +1,100 @@
+rules_version = '2';
+// ..2-1 fun security rules.
+//  - Anyone signed in (anonymous is fine) can read visible takes and the weekly challenges.
+//  - You can only create takes as yourself, with zeroed counters and consent=true.
+//  - Votes: one per user per take (doc id = uid), 1-5 stars, never editable, no self-votes.
+//    The take's voteCount/voteSum may only move in the same batch as that new vote.
+//  - Reports: one per user per take; reportCount +1 in the same write; 3 reports => hidden.
+//  - Nobody can write anyone else's data beyond those counter bumps. Challenges are console/admin only.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function takePath(takeId) { return /databases/$(database)/documents/takes/$(takeId); }
+    function votePath(takeId) { return /databases/$(database)/documents/takes/$(takeId)/votes/$(request.auth.uid); }
+    function reportPath(takeId) { return /databases/$(database)/documents/takes/$(takeId)/reports/$(request.auth.uid); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /takes/{takeId} {
+      allow read: if signedIn() && (resource.data.hidden == false || resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'celebId', 'celebName', 'weekId', 'phraseText', 'attribution',
+             'score', 'breakdown', 'durationS', 'audioPath', 'consent', 'parody', 'voteCount', 'voteSum', 'reportCount',
+             'hidden', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.consent == true
+        && request.resource.data.parody == true
+        && request.resource.data.voteCount == 0
+        && request.resource.data.voteSum == 0
+        && request.resource.data.reportCount == 0
+        && request.resource.data.hidden == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.score is number
+        && request.resource.data.score >= 0 && request.resource.data.score <= 100
+        && request.resource.data.celebId is string && request.resource.data.celebId.size() <= 80
+        && request.resource.data.celebName is string && request.resource.data.celebName.size() <= 80
+        && request.resource.data.phraseText is string && request.resource.data.phraseText.size() <= 600
+        && request.resource.data.attribution is string && request.resource.data.attribution.size() <= 300
+        && request.resource.data.durationS is number && request.resource.data.durationS <= 21.5
+        && request.resource.data.audioPath == 'takes/' + request.auth.uid + '/' + takeId + '.wav';
+
+      // Counter bumps by other users, only together with their own new vote or report.
+      allow update: if signedIn() && (isVoteBump() || isReportBump());
+
+      // Owners can delete their own take (deletion requests).
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      function isVoteBump() {
+        return resource.data.uid != request.auth.uid
+          && resource.data.hidden == false
+          && changed().hasOnly(['voteCount', 'voteSum'])
+          && !exists(votePath(takeId))
+          && existsAfter(votePath(takeId))
+          && request.resource.data.voteCount == resource.data.voteCount + 1
+          && request.resource.data.voteSum == resource.data.voteSum + getAfter(votePath(takeId)).data.rating;
+      }
+
+      function isReportBump() {
+        return resource.data.uid != request.auth.uid
+          && changed().hasOnly(['reportCount', 'hidden'])
+          && !exists(reportPath(takeId))
+          && existsAfter(reportPath(takeId))
+          && request.resource.data.reportCount == resource.data.reportCount + 1
+          && request.resource.data.hidden == (resource.data.hidden || request.resource.data.reportCount >= 3);
+      }
+
+      match /votes/{voterId} {
+        allow read: if signedIn() && voterId == request.auth.uid;
+        allow create: if signedIn() && voterId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'rating', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.createdAt == request.time
+          && get(takePath(takeId)).data.uid != request.auth.uid
+          && getAfter(takePath(takeId)).data.voteCount == get(takePath(takeId)).data.voteCount + 1;
+        allow update, delete: if false;
+      }
+
+      match /reports/{reporterId} {
+        allow read: if false;
+        allow create: if signedIn() && reporterId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'reason', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.reason is string && request.resource.data.reason.size() <= 200
+          && request.resource.data.createdAt == request.time
+          && getAfter(takePath(takeId)).data.reportCount == get(takePath(takeId)).data.reportCount + 1;
+        allow update, delete: if false;
+      }
+    }
+
+    match /challenges/{weekId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

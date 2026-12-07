@@ -1,0 +1,25 @@
+# Build output and caches
+.gradle/
+build/
+app/build/
+local.properties
+.kotlin/
+*.iml
+.idea/
+
+# Firebase: the real config is per-project and stays out of git (see README).
+app/google-services.json
+firebase/node_modules/
+firebase/*.log
+firebase/.firebase/
+firebase/firebase-debug.log
+firebase/firestore-debug.log
+firebase/ui-debug.log
+
+# Signing material never goes in the repo.
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+*.idsig

@@ -5,7 +5,10 @@ from tests.conftest import ROOT
 
 CODE = [p for p in ROOT.rglob("*") if p.is_file() and p.suffix in {".py", ".html", ".js", ".css", ".txt", ".json"}
         and "venv" not in p.parts and ".pytest_cache" not in p.parts and "tests" not in p.parts
-        and "data" not in p.parts and "extras" not in p.parts and "android" not in p.parts]
+        and "data" not in p.parts and "extras" not in p.parts and "android" not in p.parts
+        # Generated/third-party trees inside the native app (git-ignored); its own files are still scanned.
+        and "node_modules" not in p.parts and "build" not in p.parts and ".gradle" not in p.parts
+        and p.name != "package-lock.json"]
 
 
 def test_no_payment_code_or_dependencies():

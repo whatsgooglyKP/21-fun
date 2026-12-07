@@ -1,0 +1,16 @@
+{
+  "name": "twentyonefun-firebase",
+  "private": true,
+  "description": "Security rules + emulator tooling for the ..2-1 fun native app. Local emulator only; no real project needed.",
+  "type": "module",
+  "scripts": {
+    "emulators": "firebase emulators:start --project demo-21fun",
+    "test:rules": "firebase emulators:exec --project demo-21fun --only auth,firestore,storage \"node --test test/rules.test.mjs\"",
+    "seed": "node seed/seed-emulator.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.1.0",
+    "firebase-tools": "^13.29.0"
+  }
+}

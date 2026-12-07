@@ -1,0 +1,206 @@
+package com.whatsgooglykp.twentyonefun.app
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.whatsgooglykp.twentyonefun.app.audio.Recorder
+import com.whatsgooglykp.twentyonefun.app.audio.Sounds
+import com.whatsgooglykp.twentyonefun.app.audio.Wav
+import com.whatsgooglykp.twentyonefun.app.community.Community
+import com.whatsgooglykp.twentyonefun.app.community.CommunityStatus
+import com.whatsgooglykp.twentyonefun.app.community.FirebaseCommunity
+import com.whatsgooglykp.twentyonefun.app.community.NewTake
+import com.whatsgooglykp.twentyonefun.app.community.TakeDoc
+import com.whatsgooglykp.twentyonefun.app.content.Celebrity
+import com.whatsgooglykp.twentyonefun.app.content.Challenge
+import com.whatsgooglykp.twentyonefun.app.content.ContentJson
+import com.whatsgooglykp.twentyonefun.app.content.ContentRepo
+import com.whatsgooglykp.twentyonefun.app.content.Karaoke
+import com.whatsgooglykp.twentyonefun.app.scoring.FeatureExtractor
+import com.whatsgooglykp.twentyonefun.app.scoring.ScoreReport
+import com.whatsgooglykp.twentyonefun.app.scoring.Scoring
+import com.whatsgooglykp.twentyonefun.app.scoring.ScoringConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+
+enum class Tab { PLAY, WEEK, FEED }
+
+sealed interface RecordPhase {
+    data class Countdown(val n: Int) : RecordPhase
+    data class Recording(val elapsedS: Double, val level: Float) : RecordPhase
+    data object Analyzing : RecordPhase
+    data class Result(val report: ScoreReport, val file: File, val durationS: Double) : RecordPhase
+    data class Failed(val message: String) : RecordPhase
+}
+
+data class RecordSession(val celeb: Celebrity, val weekId: String?, val phase: RecordPhase)
+
+data class PostState(val consent: Boolean = false, val posting: Boolean = false, val postedId: String? = null, val error: String? = null)
+
+data class UiState(
+    val loading: Boolean = true,
+    val tab: Tab = Tab.PLAY,
+    val card: Celebrity? = null,
+    val bankSize: Int = 0,
+    val challenge: Challenge? = null,
+    val session: RecordSession? = null,
+    val post: PostState = PostState(),
+    val feed: List<TakeDoc> = emptyList(),
+    val community: CommunityStatus = CommunityStatus.Disabled("Connecting..."),
+    val myUid: String? = null,
+    val myVotes: Map<String, Int> = emptyMap(),
+    val reported: Set<String> = emptySet(),
+    val playingId: String? = null,
+    val toast: String? = null,
+)
+
+const val MAX_TAKE_SECONDS = 21.0
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state
+
+    private val repo = ContentRepo(app.assets)
+    private val sounds = Sounds(app)
+    private val recorder = Recorder()
+    private var deck: MutableList<Celebrity> = mutableListOf()
+    private var bank: List<Celebrity> = emptyList()
+    private var cfg: ScoringConfig = ScoringConfig.DEFAULT
+    private var recordJob: Job? = null
+    private val community: Community = FirebaseCommunity.create(app)
+
+    init {
+        viewModelScope.launch {
+            val (b, c, ch) = withContext(Dispatchers.IO) { Triple(repo.bank(), repo.scoring(), repo.challenges()) }
+            bank = b.celebrities
+            cfg = c
+            _state.update { it.copy(loading = false, bankSize = bank.size, challenge = ContentJson.pickChallenge(ch, LocalDate.now()),
+                community = community.status) }
+            nextCard()
+            if (community.status is CommunityStatus.Ready) startCommunity(ch)
+        }
+    }
+
+    private fun startCommunity(bundled: List<Challenge>) {
+        viewModelScope.launch {
+            runCatching { community.signIn() }.onSuccess { uid -> _state.update { it.copy(myUid = uid) } }
+                .onFailure { e -> _state.update { it.copy(toast = "Community offline: ${e.message ?: "sign-in failed"}") } }
+            val remote = community.challenges()
+            if (remote.isNotEmpty()) ContentJson.pickChallenge(remote + bundled, LocalDate.now())?.let { ch ->
+                _state.update { it.copy(challenge = ch) }
+            }
+        }
+        viewModelScope.launch { community.feed().collect { list -> _state.update { it.copy(feed = list) } } }
+    }
+
+    fun selectTab(t: Tab) = _state.update { it.copy(tab = t) }
+    fun clearToast() = _state.update { it.copy(toast = null) }
+
+    fun nextCard() {
+        if (bank.isEmpty()) return
+        if (deck.isEmpty()) deck = bank.shuffled().toMutableList()
+        val prev = _state.value.card
+        var c = deck.removeAt(deck.lastIndex)
+        if (c.id == prev?.id && deck.isNotEmpty()) c = deck.removeAt(deck.lastIndex)
+        _state.update { it.copy(card = c) }
+    }
+
+    /** Visual-only 3-2-1 (the line is never read aloud), start beep, 21 s capture, buzzer, score. */
+    fun startRecording(celeb: Celebrity, weekId: String?) {
+        recordJob?.cancel()
+        _state.update { it.copy(session = RecordSession(celeb, weekId, RecordPhase.Countdown(3)), post = PostState()) }
+        recordJob = viewModelScope.launch {
+            for (n in 3 downTo 1) { setPhase(RecordPhase.Countdown(n)); delay(1000) }
+            sounds.startBeep()
+            setPhase(RecordPhase.Recording(0.0, 0f))
+            val pcm = try {
+                recorder.record(MAX_TAKE_SECONDS) { level, t -> setPhase(RecordPhase.Recording(t, level)) }
+            } catch (e: Exception) {
+                setPhase(RecordPhase.Failed(e.message ?: "Recording failed")); return@launch
+            }
+            sounds.buzzer()
+            setPhase(RecordPhase.Analyzing)
+            val ctx = getApplication<Application>()
+            val (report, file) = withContext(Dispatchers.Default) {
+                val r = Scoring.score(FeatureExtractor.extract(FeatureExtractor.pcm16ToFloat(pcm), cfg.maxTakeSeconds + 0.5),
+                    celeb.phrase.text, celeb.deliveryProfile, cfg)
+                val f = File(ctx.cacheDir, "take-latest.wav").also { Wav.write(it, pcm) }
+                r to f
+            }
+            setPhase(RecordPhase.Result(report, file, pcm.size / 16000.0))
+        }
+    }
+
+    fun stopEarly() = recorder.requestStop()
+
+    fun closeSession() {
+        recordJob?.cancel(); recorder.requestStop(); sounds.stop()
+        _state.update { it.copy(session = null, post = PostState()) }
+    }
+
+    fun retry() { _state.value.session?.let { startRecording(it.celeb, it.weekId) } }
+
+    fun nextAfterResult() { closeSession(); nextCard() }
+
+    fun playMine() { (_state.value.session?.phase as? RecordPhase.Result)?.let { sounds.play(it.file) } }
+
+    fun setConsent(v: Boolean) = _state.update { it.copy(post = it.post.copy(consent = v)) }
+
+    fun post() {
+        val s = _state.value.session ?: return
+        val res = s.phase as? RecordPhase.Result ?: return
+        if (!_state.value.post.consent) return
+        _state.update { it.copy(post = it.post.copy(posting = true, error = null)) }
+        viewModelScope.launch {
+            runCatching {
+                community.post(NewTake(s.celeb.id, s.celeb.name, s.weekId, s.celeb.phrase.text, s.celeb.attribution.line,
+                    res.report.total, res.report.breakdown, res.durationS, withContext(Dispatchers.IO) { res.file.readBytes() }))
+            }.onSuccess { id -> _state.update { it.copy(post = it.post.copy(posting = false, postedId = id)) } }
+                .onFailure { e -> _state.update { it.copy(post = it.post.copy(posting = false, error = e.message ?: "Couldn't post")) } }
+        }
+    }
+
+    fun vote(take: TakeDoc, rating: Int) {
+        if (_state.value.myVotes.containsKey(take.id)) return
+        _state.update { it.copy(myVotes = it.myVotes + (take.id to rating)) }
+        viewModelScope.launch {
+            runCatching { community.vote(take, rating) }.onFailure { e ->
+                _state.update { it.copy(myVotes = it.myVotes - take.id, toast = "Vote not counted (${e.message ?: "error"})") }
+            }
+        }
+    }
+
+    fun report(take: TakeDoc, reason: String) {
+        if (take.id in _state.value.reported) return
+        _state.update { it.copy(reported = it.reported + take.id) }
+        viewModelScope.launch {
+            runCatching { community.report(take, reason) }
+                .onSuccess { _state.update { it.copy(toast = "Thanks. Takes with 3 reports are hidden automatically.") } }
+                .onFailure { e -> _state.update { it.copy(reported = it.reported - take.id, toast = "Report failed (${e.message ?: "error"})") } }
+        }
+    }
+
+    fun playTake(take: TakeDoc) {
+        viewModelScope.launch {
+            runCatching { community.audioUrl(take) }.onSuccess { url ->
+                _state.update { it.copy(playingId = take.id) }
+                sounds.play(url) { _state.update { st -> st.copy(playingId = null) } }
+            }.onFailure { e -> _state.update { it.copy(toast = "Can't play (${e.message ?: "error"})") } }
+        }
+    }
+
+    fun karaokeDuration(celeb: Celebrity): Double =
+        Karaoke.highlightDuration(Karaoke.splitWords(celeb.phrase.text).size, celeb.deliveryProfile.rateSps)
+
+    private fun setPhase(p: RecordPhase) = _state.update { st -> st.copy(session = st.session?.copy(phase = p)) }
+
+    override fun onCleared() { sounds.stop(); recorder.requestStop() }
+}
