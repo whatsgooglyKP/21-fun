@@ -129,3 +129,24 @@ def test_reference_similarity_prefers_same_phrase(piper_samples, week1):
         ref = extract(ROOT / "references" / f"stand-in-{r}.wav")
         sims = {t: reference_similarity(f, ref, CFG["reference_similarity_parts"])["overall"] for t, f in takes.items()}
         assert all(sims[r] > v + 0.05 for t, v in sims.items() if t != r), (r, sims)
+
+
+def test_early_stop_is_scored_on_actual_duration_not_padded(tmp_path, week1):
+    """A 6s take must not be treated as 15s of trailing silence."""
+    from app.scoring import commitment_score
+
+    wav = speechlike(tmp_path / "short-take.wav", seconds=6, f0=120, syll_rate=4.0, pauses=(2.0,))
+    f = extract(wav)
+    assert 5.5 < f.duration_s < 6.5
+    assert f.pause_ratio < 0.45
+    # Commitment target is capped by the file length, so filling the captured
+    # window scores like a full take of that length — not like a 21s silence pad.
+    capped = commitment_score(f, min(15.0, 21.0, f.duration_s))
+    uncapped = commitment_score(f, 15.0)
+    assert capped > uncapped
+    assert capped > 0.6
+
+    celeb = week1.get("morgan-freeman")
+    r = score_take(str(wav), celeb, celeb.phrase, MockProvider(), CFG)
+    assert r.features["duration_s"] == pytest.approx(f.duration_s, abs=0.05)
+    assert 0 < r.total <= 100

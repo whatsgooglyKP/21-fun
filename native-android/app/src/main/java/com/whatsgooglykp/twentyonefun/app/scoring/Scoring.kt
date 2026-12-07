@@ -87,7 +87,7 @@ object Scoring {
         val values = mapOf(
             "delivery_profile" to delivery.getValue("overall"),
             "style" to style,
-            "commitment" to commitmentScore(f, minOf(expected, cfg.maxTakeSeconds)),
+            "commitment" to commitmentScore(f, minOf(expected, cfg.maxTakeSeconds, f.durationS)),
         )
         val wsum = weights.values.sum()
         var total = 0.0

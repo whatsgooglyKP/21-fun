@@ -38,6 +38,7 @@ sealed interface RecordPhase {
     data class Recording(val elapsedS: Double, val level: Float) : RecordPhase
     data object Analyzing : RecordPhase
     data class Result(val report: ScoreReport, val file: File, val durationS: Double) : RecordPhase
+    data object TooShort : RecordPhase
     data class Failed(val message: String) : RecordPhase
 }
 
@@ -63,6 +64,7 @@ data class UiState(
 )
 
 const val MAX_TAKE_SECONDS = 21.0
+const val MIN_TAKE_SECONDS = 2.0
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UiState())
@@ -127,6 +129,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 setPhase(RecordPhase.Failed(e.message ?: "Recording failed")); return@launch
             }
             sounds.buzzer()
+            val durationS = pcm.size / 16000.0
+            if (durationS < MIN_TAKE_SECONDS) {
+                setPhase(RecordPhase.TooShort)
+                return@launch
+            }
             setPhase(RecordPhase.Analyzing)
             val ctx = getApplication<Application>()
             val (report, file) = withContext(Dispatchers.Default) {
@@ -135,7 +142,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val f = File(ctx.cacheDir, "take-latest.wav").also { Wav.write(it, pcm) }
                 r to f
             }
-            setPhase(RecordPhase.Result(report, file, pcm.size / 16000.0))
+            setPhase(RecordPhase.Result(report, file, durationS))
         }
     }
 

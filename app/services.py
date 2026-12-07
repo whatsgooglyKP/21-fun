@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from .audio_convert import to_wav
+from .audio_convert import MIN_TAKE_SECONDS, to_wav, wav_duration_s
 from .audio_features import AudioFeatures, extract
 from .bank import find_in, generator_pool
 from .challenges import Celebrity, Challenge, current_challenge, load_all
@@ -63,6 +63,10 @@ class Hotline:
             wav = self.s.recordings_dir / f"{take_id}.wav"
             to_wav(upload_path, wav)
             self.db.update_take(take_id, audio_path=str(wav))
+            if wav_duration_s(wav) < MIN_TAKE_SECONDS:
+                self.db.update_take(take_id, status="failed", filter_reasons="too_short")
+                self._delete_audio(take_id)
+                return None
             transcript = take.get("transcript")
             if not transcript:
                 transcript = self.transcriber.transcribe(str(wav))

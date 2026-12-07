@@ -179,3 +179,57 @@ def test_record_does_not_read_the_line_aloud(env):
     assert "buzzer.play()" in js
     # Host may still speak the verdict after scoring, but not the quote.
     assert "speak(data.verdict" in js
+
+
+def test_stop_button_ends_recording_early(env):
+    c, *_ = env
+    js = c.get("/static/app.js").text
+    css = c.get("/static/style.css").text
+    assert "function stopRecording" in js
+    assert 'id="ov-stop"' in js and "bindStopAction" in js
+    assert "MIN_TAKE_S = 2" in js
+    assert "showTooShort" in js and "Too short, try again" in js
+    # Generate and Challenge both load the same overlay + app.js
+    for path in ("/", "/challenge"):
+        html = c.get(path).text
+        assert "/static/app.js" in html
+        assert 'id="ov-actions"' in html
+        assert 'id="buzzer"' in html
+    # Stop is large, brand red, white, thumb-reachable at the bottom of the recording sheet
+    assert ".btn.stop" in css
+    assert "var(--brand)" in css.split(".btn.stop")[1][:200]
+    assert "min-height:56px" in css
+    assert "overlay.recording" in css
+    # Tapping Stop plays the buzzer, freezes karaoke, and stops MediaRecorder
+    assert "rec.karaokeAt = 0" in js
+    assert "rec.recorder.stop()" in js
+    # Early stop scores what was captured unless it's under 2 seconds
+    stop_fn = js.split("function stopRecording")[1].split("function cancelSession")[0]
+    assert "buzzer.play()" in stop_fn
+    assert "elapsed < MIN_TAKE_S" in js
+
+
+def test_service_worker_cache_version_bumped(env):
+    c, *_ = env
+    sw = c.get("/sw.js").text
+    assert 'const VERSION = "v4"' in sw
+
+
+def test_server_accepts_short_early_stop_and_rejects_tiny_takes(env, tmp_path):
+    c, hl, _, _ = env
+    mid = speechlike(tmp_path / "early-stop.wav", seconds=6, f0=110, syll_rate=4.0, pauses=(2.5,))
+    r = post_take_file(c, mid, "morgan-freeman")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["ok"] is True
+    dur = body["score"]["features"]["duration_s"]
+    assert 5.5 < dur < 7.0  # not padded out to 21 seconds
+    # Pause ratio is computed inside the speech span, not against a 21s pad
+    assert body["score"]["features"]["pause_ratio"] < 0.5
+
+    tiny = speechlike(tmp_path / "too-short.wav", seconds=1.2, f0=110, syll_rate=4.0, pauses=())
+    r = post_take_file(c, tiny, "morgan-freeman")
+    assert r.status_code == 422
+    err = r.json()
+    assert err["ok"] is False
+    assert err["error"] == "too_short" or "too_short" in str(err.get("error"))

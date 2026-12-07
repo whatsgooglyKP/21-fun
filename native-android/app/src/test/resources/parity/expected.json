@@ -62,7 +62,7 @@
    "pause_ratio": 0.034,
    "clipped_ratio": 0.0
   },
-  "total": 57.8,
+  "total": 58.3,
   "breakdown": {
    "pace": 5.7,
    "energy": 10.0,
@@ -81,9 +81,9 @@
     "points": 15.32
    },
    "commitment": {
-    "value": 0.9683,
+    "value": 0.9928,
     "weight": 18.75,
-    "points": 18.16
+    "points": 18.61
    }
   }
  },

@@ -1,5 +1,6 @@
 package com.whatsgooglykp.twentyonefun.app
 
+import com.whatsgooglykp.twentyonefun.app.MIN_TAKE_SECONDS
 import com.whatsgooglykp.twentyonefun.app.content.DeliveryProfile
 import com.whatsgooglykp.twentyonefun.app.scoring.FeatureExtractor
 import com.whatsgooglykp.twentyonefun.app.scoring.Peaks
@@ -68,7 +69,21 @@ class ScoringTest {
         assertEquals(3.94, FeatureExtractor.percentile(v, 98.0), 1e-9)
     }
 
-    /** Tone with 1 s of silence on each side (a gapless constant tone has no detectable "speech" activity). */
+    @Test fun commitmentUsesCapturedDurationNotUnrecordedTail() {
+        val f = FeatureExtractor.extract(tone(180.0, 5.0))
+        val capped = Scoring.commitmentScore(f, minOf(15.0, f.durationS))
+        val uncapped = Scoring.commitmentScore(f, 15.0)
+        assertTrue(capped > uncapped)
+        assertTrue(capped > 0.5)
+    }
+
+    @Test fun takesUnderTwoSecondsAreTooShortToScore() {
+        assertEquals(2.0, MIN_TAKE_SECONDS, 0.0)
+        assertTrue(1.5 < MIN_TAKE_SECONDS)
+        assertTrue(2.0 >= MIN_TAKE_SECONDS)
+    }
+
+        /** Tone with 1 s of silence on each side (a gapless constant tone has no detectable "speech" activity). */
     private fun tone(hz: Double, seconds: Double): FloatArray {
         val pad = 16000
         val n = (16000 * seconds).toInt()

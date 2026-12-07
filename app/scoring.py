@@ -168,7 +168,7 @@ def score_take(audio_path: str, celeb: Celebrity, transcript: Optional[str], llm
         notes.append(f"Off-script take (recall {script.recall:.0%}); delivery credit scaled by {gate:.2f}.")
     style = judge_style(llm, celeb, transcript, f, delivery, script)
     values["style"] = style.score
-    values["commitment"] = commitment_score(f, min(expected, max_s))
+    values["commitment"] = commitment_score(f, min(expected, max_s, f.duration_s))
     if script is not None:
         values["script_accuracy"] = script.accuracy
     else:

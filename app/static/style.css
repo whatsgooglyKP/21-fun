@@ -78,6 +78,12 @@ h1{font-size:28px;margin:.2em 0}.sub,.muted{color:var(--muted)}small{color:var(-
 .scorebox{text-align:left;background:#14102a;border-radius:12px;padding:12px;margin:12px 0;font-size:15px;width:100%}
 .ov-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;width:100%}
 .ov-actions .btn{min-width:120px}
+/* Big thumb-reachable Stop during recording (brand red + white). */
+.btn.stop{background:var(--brand);color:#fff;min-width:100%;min-height:56px;font-size:20px;padding:18px 24px;letter-spacing:.02em}
+.overlay.recording{align-items:flex-end}
+.overlay.recording .sheet{width:min(100%,430px);margin:0 auto;border-radius:20px 20px 0 0;
+  min-height:min(85vh,720px);justify-content:flex-start;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.overlay.recording .ov-actions{margin-top:auto;padding-top:16px}
 @media(prefers-reduced-motion:reduce){
   .karaoke .w,.meter i,.impr-card{transition:none!important;transform:none}
 }

@@ -137,7 +137,8 @@ fun RecordScreen(
     onPost: () -> Unit,
 ) {
     val celeb = session.celeb
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+    val recording = session.phase is RecordPhase.Recording
+    Column(Modifier.fillMaxSize().then(if (recording) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             NamePill(celeb.name)
@@ -161,14 +162,35 @@ fun RecordScreen(
                 MeterBar(p.level, Brand.Yellow, Modifier.padding(horizontal = 60.dp))
                 KaraokeText(celeb.phrase.text, idx)
                 AttributionText(celeb.attribution, center = true)
-                Button(onClick = onStop, colors = ButtonDefaults.buttonColors(containerColor = Brand.Line)) {
-                    Text("Stop early", color = Brand.White)
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = onStop,
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Red),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) {
+                    Text("Stop", color = Brand.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             }
             RecordPhase.Analyzing -> Text("Scoring on your phone...", color = Brand.Fg, fontSize = 20.sp)
+            RecordPhase.TooShort -> {
+                Text("Too short, try again", color = Brand.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("That take was under 2 seconds, so we didn't score it. Hit Retry and give it a little more.",
+                    color = Brand.Muted, fontSize = 16.sp, textAlign = TextAlign.Center)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = Brand.Red)) {
+                        Text("Retry", color = Brand.White, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(onClick = onClose) { Text("Skip", color = Brand.Fg) }
+                }
+            }
             is RecordPhase.Failed -> {
-                Text(p.message, color = Brand.Red, fontSize = 16.sp)
-                Button(onClick = onRetry) { Text("Try again") }
+                Text(p.message, color = Brand.Red, fontSize = 16.sp, textAlign = TextAlign.Center)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = Brand.Red)) {
+                        Text("Retry", color = Brand.White)
+                    }
+                    OutlinedButton(onClick = onClose) { Text("Skip", color = Brand.Fg) }
+                }
             }
             is RecordPhase.Result -> ResultView(p, post, community, onRetry, onNext, onPlay, onConsent, onPost)
         }

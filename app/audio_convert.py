@@ -7,6 +7,9 @@ from pathlib import Path
 
 ALLOWED_SUFFIX = {".wav", ".webm", ".ogg", ".oga", ".mp3", ".mp4", ".m4a", ".aac", ".flac"}
 
+# Takes shorter than this are rejected (client and server) instead of being scored as silence.
+MIN_TAKE_SECONDS = 2.0
+
 
 def _ffmpeg() -> str:
     local = Path(__file__).resolve().parent.parent / "bin" / "ffmpeg"
@@ -26,3 +29,11 @@ def to_wav(src: Path, dest: Path, max_seconds: float = 21.5) -> Path:
     if not dest.exists() or dest.stat().st_size < 44:
         raise RuntimeError("ffmpeg produced an empty file")
     return dest
+
+
+def wav_duration_s(path: Path) -> float:
+    """Duration of a PCM WAV, used to accept early-stopped takes and reject tiny ones."""
+    import wave
+    with wave.open(str(path), "rb") as w:
+        rate = w.getframerate() or 1
+        return w.getnframes() / float(rate)

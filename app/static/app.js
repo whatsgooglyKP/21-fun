@@ -28,6 +28,8 @@
   let recent = [];
   let busy = false;
   let sessionGen = 0;
+  const MIN_TAKE_S = 2;
+  const CAP_S = 21;
   let rec = { stream: null, recorder: null, chunks: [], timer: null, started: 0, celeb: null, origin: "generator", karaokeAt: 0, karaokeDur: 0 };
 
   function fillCard(el, c, isShadow) {
@@ -208,6 +210,7 @@
 
   function showOverlay(title, body, extras) {
     overlay.hidden = false;
+    overlay.classList.toggle("recording", !!(extras && extras.recording));
     ovTitle.textContent = title;
     ovBody.textContent = body || "";
     ovCount.hidden = true; ovTimer.hidden = true; ovMeter.hidden = true; ovScore.hidden = true;
@@ -226,6 +229,21 @@
     if (sk) sk.onclick = skipSession;
   }
 
+  function bindStopAction() {
+    ovActions.innerHTML = '<button type="button" class="btn stop" id="ov-stop">Stop</button>';
+    const btn = document.getElementById("ov-stop");
+    if (btn) btn.onclick = stopRecording;
+  }
+
+  /* End the take now: buzzer, freeze karaoke, stop MediaRecorder, then score what we have. */
+  function stopRecording() {
+    if (!rec.recorder || rec.recorder.state === "inactive") return;
+    rec.karaokeAt = 0;
+    if (rec.timer) { clearInterval(rec.timer); rec.timer = null; }
+    if (buzzer) { try { buzzer.currentTime = 0; buzzer.play(); } catch (e) {} }
+    try { rec.recorder.stop(); } catch (e) {}
+  }
+
   function cancelSession() {
     sessionGen += 1;
     rec.karaokeAt = 0;
@@ -237,7 +255,14 @@
   function hideOverlay() {
     cancelSession();
     hideLine();
+    overlay.classList.remove("recording");
     overlay.hidden = true;
+  }
+
+  function showTooShort(celeb, origin) {
+    showOverlay("Too short, try again",
+      "That take was under 2 seconds, so we didn't score it. Hit Retry and give it a little more.");
+    bindRecordActions(celeb, origin);
   }
 
   function skipSession() { hideOverlay(); }
@@ -306,35 +331,40 @@
     const finished = new Promise(function (resolve) { rec.recorder.onstop = function () { resolve(); }; });
     rec.recorder.start();
     rec.started = Date.now();
-    const CAP = 21;
     showOverlay("You're on", "", {
       keepLine: true,
+      recording: true,
       fn: function () {
         showLine(celeb, true);
         ovCount.hidden = true;
-        ovTimer.hidden = false; ovMeter.hidden = false; ovSecs.textContent = String(CAP);
+        ovTimer.hidden = false; ovMeter.hidden = false; ovSecs.textContent = String(CAP_S);
         ovMeter.querySelector("i").style.width = "0%";
-        bindRecordActions(celeb, origin);
+        bindStopAction();
       }
     });
     rec.timer = setInterval(function () {
       if (stale(gen)) { clearInterval(rec.timer); rec.timer = null; return; }
       const elapsed = (Date.now() - rec.started) / 1000;
-      const left = Math.max(0, CAP - elapsed);
+      const left = Math.max(0, CAP_S - elapsed);
       ovSecs.textContent = String(Math.ceil(left));
-      ovMeter.querySelector("i").style.width = Math.min(100, (elapsed / CAP) * 100) + "%";
+      ovMeter.querySelector("i").style.width = Math.min(100, (elapsed / CAP_S) * 100) + "%";
       tickKaraoke();
-      if (elapsed >= CAP) {
+      if (elapsed >= CAP_S) {
         clearInterval(rec.timer); rec.timer = null;
         if (buzzer) { try { buzzer.currentTime = 0; buzzer.play(); } catch (e) {} }
         if (rec.recorder && rec.recorder.state !== "inactive") rec.recorder.stop();
       }
     }, 100);
     await finished;
+    const elapsed = (Date.now() - rec.started) / 1000;
     const chunks = rec.chunks.slice();
     const mimeType = (rec.recorder && rec.recorder.mimeType) || "audio/webm";
     stopMic();
     if (stale(gen)) return;
+    if (elapsed < MIN_TAKE_S) {
+      showTooShort(celeb, origin);
+      return;
+    }
     const blob = new Blob(chunks, { type: mimeType });
     await upload(celeb, blob, origin, gen);
   }
@@ -358,6 +388,7 @@
     }
     if (stale(gen)) return;
     if (!data.ok) {
+      if (data.error === "too_short") { showTooShort(celeb, origin); return; }
       showOverlay("No score", "That take didn't land. Try another.");
       ovActions.innerHTML = '<button type="button" class="btn skip" id="ov-close">Close</button>';
       document.getElementById("ov-close").onclick = hideOverlay;
