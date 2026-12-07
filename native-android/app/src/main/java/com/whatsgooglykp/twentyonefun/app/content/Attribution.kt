@@ -23,7 +23,7 @@ data class Attribution(
         private val publicDomain = Regex("""\s*\(public domain\)""", RegexOption.IGNORE_CASE)
         private val gutenberg = Regex("""\s*\(Project Gutenberg eBook #(\d+)\)""")
         private val govWork = Regex("""\s*\(US government work\)""")
-        private val yearTail = Regex("""^(.*),\s*(\d{3,4}(?:\s*[-–]\s*\d{2,4})?)(?:\s*\(([^()]+)\))?$""")
+        private val yearTail = Regex("""^(.*),\s*((?:c\.\s*)?\d{3,4}(?:\s*[-–]\s*\d{2,4})?)(?:\s*\(([^()]+)\))?$""")
 
         fun parse(source: String, url: String? = null): Attribution {
             var s = source.trim()

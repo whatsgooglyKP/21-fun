@@ -6,7 +6,7 @@ import difflib
 import json
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
@@ -30,11 +30,21 @@ def norm_text(s: str) -> str:
 
 def sentence_count(text: str) -> int:
     """Count sentences. A phrase may be 1-2 sentences, 3 max."""
-    t = (text or "").strip()
+    t = re.sub(r"\b(Mr|Mrs|Ms|Dr|St|Jr|Sr)\.", r"\1", (text or "").strip())  # "Mr. Gorbachev" is not a sentence end
     if not t:
         return 0
     parts = re.findall(r"[^.!?]+[.!?]+|[^.!?]+$", t)
     return len([p for p in parts if p.strip()])
+
+
+PHRASE_META_KEYS = ("pool_id", "author", "work", "year", "kind", "public_domain_basis", "source_url")
+
+
+def phrase_meta_from(ph: Any) -> dict[str, Any]:
+    """Attribution fields carried on a phrase object (from the shared phrase pool)."""
+    if not isinstance(ph, dict):
+        return {}
+    return {k: ph[k] for k in PHRASE_META_KEYS if ph.get(k)}
 
 
 def clip_duration_s(clip: dict[str, Any]) -> Optional[float]:
@@ -56,6 +66,8 @@ class Celebrity:
     reference_clip: Optional[dict[str, Any]]
     style_rubric: dict[str, Any]
     delivery_profile: dict[str, list[float]]
+    # Attribution for the line: pool_id, author, work, year, basis, source_url (all optional).
+    phrase_meta: dict[str, Any] = field(default_factory=dict)
 
     @property
     def has_reference(self) -> bool:
@@ -161,6 +173,7 @@ def load_challenge(path: Path, root: Optional[Path] = None) -> Challenge:
     celebs = []
     for c in raw["celebrities"]:
         clip = c.get("reference_clip")
+        meta: dict[str, Any] = {}
         if clip:
             phrase, src = clip["transcript"], f"Reference clip: {clip['attribution']} ({clip['license']})"
             p = Path(clip["path"])
@@ -168,11 +181,14 @@ def load_challenge(path: Path, root: Optional[Path] = None) -> Challenge:
                     "duration_s": clip_duration_s(clip)}
         elif c.get("phrase"):
             phrase, src = c["phrase"]["text"], c["phrase"].get("source", "")
+            meta = phrase_meta_from(c["phrase"])
         else:
             phrase, src = shared["text"], shared.get("source", "")
+            meta = phrase_meta_from(shared)
         celebs.append(Celebrity(id=c["id"], name=c["name"], aliases=c.get("aliases", []), dtmf=str(c["dtmf"]),
                                 phrase=phrase, phrase_source=src, reference_clip=clip,
-                                style_rubric=c["style_rubric"], delivery_profile=c["delivery_profile"]))
+                                style_rubric=c["style_rubric"], delivery_profile=c["delivery_profile"],
+                                phrase_meta=meta))
     return Challenge(week_id=raw["week_id"], title=raw.get("title", raw["week_id"]),
                      starts=dt.date.fromisoformat(raw["starts"]),
                      ends=dt.date.fromisoformat(raw["ends"]) if raw.get("ends") else None,

@@ -67,7 +67,9 @@ def test_committed_bank_loads_full_pool(week1):
     assert {"Jack Nicholson", "Jason Statham", "Morgan Freeman", "Christopher Walken"} <= names
     assert all(c.reference_clip is None and not c.has_reference for c in bank)
     phrases = [c.phrase.strip().lower() for c in bank]
-    assert all(p for p in phrases) and len(set(phrases)) == n
+    # One shared pool of phrases, reused by every profile (see tests/test_phrase_pool.py).
+    from app.phrase_pool import load_pool
+    assert all(p for p in phrases) and set(phrases) == {p.text.strip().lower() for p in load_pool()}
     pool = generator_pool(COMMITTED_BANK, week1, ROOT)
     assert len(pool) == n
     assert [c.id for c in pool[:3]] == [c.id for c in week1.celebrities]
@@ -112,6 +114,8 @@ def test_committed_bank_uses_modern_language_only():
             bad.append(c["id"])
     assert bad == []
     assert all(c["phrase"]["text_verified"] for c in raw["celebrities"])
+    assert not [p for p in __import__("json").loads((COMMITTED_BANK.parent / "phrase_pool.json").read_text())["phrases"]
+                if ARCHAIC.search(p["text"].replace("\u2019", "'"))]
 
 
 def test_archaic_marker_regex_catches_examples():

@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from .challenges import ALLOWED_CLIP_LICENSES, Celebrity, Challenge, clip_duration_s, sentence_count
+from .challenges import ALLOWED_CLIP_LICENSES, Celebrity, Challenge, clip_duration_s, phrase_meta_from, sentence_count
 
 DEFAULT_PROFILE = {
     "rate_sps": [2.5, 4.5],
@@ -73,6 +73,7 @@ def celebrity_from_dict(raw: dict[str, Any], root: Path, dtmf: str = "") -> Opti
         id=cid, name=name, aliases=list(aliases), dtmf=str(raw.get("dtmf") or dtmf),
         phrase=phrase, phrase_source=src, reference_clip=_clip(raw, root),
         style_rubric=rubric, delivery_profile=profile,
+        phrase_meta=phrase_meta_from(raw.get("phrase")) if not raw.get("reference_clip") else {},
     )
 
 
@@ -153,6 +154,15 @@ def public_card(c: Celebrity) -> dict[str, Any]:
         "dtmf": c.dtmf or None,
         "rate_sps": (c.delivery_profile or {}).get("rate_sps") or list(DEFAULT_PROFILE["rate_sps"]),
     }
+    meta = c.phrase_meta or {}
+    if meta:
+        # Who wrote or said the line, from the shared phrase pool (shown on the cards).
+        card["author"] = meta.get("author")
+        card["work"] = meta.get("work")
+        card["year"] = meta.get("year")
+        card["basis"] = meta.get("public_domain_basis")
+        if meta.get("source_url"):
+            card["source_url"] = meta["source_url"]
     if c.has_reference and c.reference_clip:
         card["attribution"] = c.reference_clip.get("attribution")
         card["license"] = c.reference_clip.get("license")

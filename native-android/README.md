@@ -9,7 +9,7 @@ and Play Store prep in `play/`.
 | Package | `com.whatsgooglykp.twentyonefun.app` (separate from the web-wrapper TWA `com.whatsgooglykp.twentyonefun`, so both can be installed side by side) |
 | minSdk / targetSdk | 26 / 36 |
 | Stack | Kotlin 2.1.21, AGP 8.9.1, Gradle 8.11.1, Compose BOM 2024.12.01, Firebase BOM 33.7.0 |
-| Content | `celebrity_bank.json` (1,000 profiles), `config/scoring.json`, and `challenges/WEEK.json`, copied from the web app at build time by `:app:syncWebContent`, so there is one source of truth |
+| Content | `celebrity_bank.json` (1,000 profiles, all reusing the 29-phrase pool in `phrase_pool.json`; the bank already carries each phrase and its attribution, so the app ships no separate phrase data), `config/scoring.json`, and `challenges/WEEK.json`, copied from the web app at build time by `:app:syncWebContent`, so there is one source of truth |
 
 ## What's in it
 - **Play tab:** a random celebrity card (name in a red pill, the 1 to 3 sentence public-domain line, and the attribution

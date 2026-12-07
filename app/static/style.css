@@ -66,6 +66,8 @@ h1{font-size:28px;margin:.2em 0}.sub,.muted{color:var(--muted)}small{color:var(-
 .ov-celeb[hidden]{display:none}
 .karaoke{width:100%;font-size:clamp(1.15rem,5.4vw,1.7rem);font-weight:650;line-height:1.4;text-align:center;margin:4px 0 10px;color:var(--fg);letter-spacing:.01em;overflow-wrap:anywhere;hyphens:manual}
 .karaoke[hidden]{display:none}
+.ov-attrib{color:var(--muted);font-size:13px;margin:0 0 8px;line-height:1.35}
+.ov-attrib[hidden]{display:none}
 .karaoke .w{display:inline;margin:0 .14em 0 0;color:#d4cfee;border-radius:4px;transition:color .15s linear,background-color .15s linear}
 .karaoke .w.done{color:var(--acc)}
 .karaoke .w.now{color:#fff;font-weight:800;background:#ffcc0033;box-shadow:0 2px 0 var(--acc);padding:0 .06em}

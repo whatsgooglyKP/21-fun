@@ -213,7 +213,7 @@ def test_stop_button_ends_recording_early(env):
 def test_service_worker_cache_version_bumped(env):
     c, *_ = env
     sw = c.get("/sw.js").text
-    assert 'const VERSION = "v5"' in sw
+    assert 'const VERSION = "v6"' in sw
 
 
 def test_server_accepts_short_early_stop_and_rejects_tiny_takes(env, tmp_path):

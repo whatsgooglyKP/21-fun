@@ -9,6 +9,7 @@
   const ovTitle = document.getElementById("ov-title");
   const ovCeleb = document.getElementById("ov-celeb");
   const ovKaraoke = document.getElementById("ov-karaoke");
+  const ovAttrib = document.getElementById("ov-attrib");
   const ovBody = document.getElementById("ov-body");
   const ovCount = document.getElementById("ov-count");
   const ovTimer = document.getElementById("ov-timer");
@@ -43,12 +44,14 @@
     if (pill) pill.textContent = c.name;
     if (phrase) phrase.textContent = "“" + c.phrase + "”";
     if (src) {
-      src.textContent = c.phrase_source || "";
-      if (c.source_url && c.phrase_source) {
+      const label = c.phrase_source || "";
+      src.textContent = label;
+      src.title = c.basis || "";
+      if (c.source_url && label) {
         src.innerHTML = "";
         const a = document.createElement("a");
         a.href = c.source_url; a.rel = "nofollow noopener"; a.target = "_blank";
-        a.textContent = c.phrase_source;
+        a.textContent = label;
         src.appendChild(a);
       }
     }
@@ -178,7 +181,23 @@
     });
   }
 
+  /* "Author, Work, Year" for a card (pool phrases carry the pieces; older cards fall back to phrase_source). */
+  function attributionText(c) {
+    if (!c) return "";
+    const parts = [c.author, c.work, c.year].filter(Boolean);
+    return parts.length ? parts.join(", ") : (c.phrase_source || "");
+  }
+
+  function showAttrib(c) {
+    if (!ovAttrib) return;
+    const t = attributionText(c);
+    ovAttrib.textContent = t ? "— " + t : "";
+    ovAttrib.title = (c && c.basis) || "";
+    ovAttrib.hidden = !t;
+  }
+
   function hideLine() {
+    if (ovAttrib) { ovAttrib.hidden = true; ovAttrib.textContent = ""; }
     if (ovKaraoke) { ovKaraoke.hidden = true; ovKaraoke.innerHTML = ""; }
     if (ovCeleb) { ovCeleb.hidden = true; ovCeleb.textContent = ""; }
     rec.karaokeAt = 0; rec.karaokeDur = 0;
@@ -192,6 +211,7 @@
     if (ovKaraoke) {
       ovKaraoke.hidden = false;
       karaoke.render(ovKaraoke, celeb.phrase);
+      showAttrib(celeb);
       if (ticking) startKaraoke(celeb);
       else karaoke.reset(ovKaraoke);
     }
@@ -447,6 +467,7 @@
     const s = data.score || {};
     const b = s.breakdown || {};
     showOverlay("The judges have spoken", data.verdict || "");
+    showAttrib(rec.celeb);
     ovScore.hidden = false;
     ovScore.innerHTML = "<strong>" + Math.round(s.total || 0) + "</strong> / 100"
       + "<div class='bd'>pace " + (b.pace ?? "–") + " · energy " + (b.energy ?? "–")

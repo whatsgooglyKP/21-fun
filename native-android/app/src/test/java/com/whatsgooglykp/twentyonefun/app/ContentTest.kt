@@ -39,6 +39,10 @@ class ContentTest {
         assertEquals("2009-2016", o.year); assertEquals("Barack Obama", o.author)
         val t = Attribution.parse("Traditional English nursery rhyme (public domain)")
         assertNull(t.author); assertEquals("Traditional English nursery rhyme", t.work)
+        val j = Attribution.parse("Traditional nursery rhyme, Jack and Jill, c. 1765 (public domain)")
+        assertEquals("Traditional nursery rhyme", j.author); assertEquals("Jack and Jill", j.work); assertEquals("c. 1765", j.year)
+        val pr = Attribution.parse("Traditional proverbs, English folk sayings, centuries old (public domain)")
+        assertEquals("Traditional proverbs", pr.author); assertEquals("English folk sayings, centuries old", pr.work)
         val p = Attribution.parse("Jerome K. Jerome, Three men in a boat (to say nothing of the dog) (Project Gutenberg eBook #308) (public domain)")
         assertEquals("Three men in a boat (to say nothing of the dog)", p.work)
     }

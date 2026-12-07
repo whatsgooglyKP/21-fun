@@ -9,11 +9,26 @@
     {
       "id": "jack-nicholson",
       "name": "Jack Nicholson",
-      "aliases": ["jack nicholson", "nicholson", "jack", "nick", "jack nickelson"],
+      "aliases": [
+        "jack nicholson",
+        "nicholson",
+        "jack",
+        "nick",
+        "jack nickelson"
+      ],
       "dtmf": "1",
       "phrase": {
-        "text": "And so, my fellow Americans: ask not what your country can do for you. Ask what you can do for your country.",
-        "source": "John F. Kennedy, Inaugural Address, 1961 (public domain)"
+        "text": "And so, my fellow Americans: ask not what your country can do for you—ask what you can do for your country.",
+        "source": "John F. Kennedy, Inaugural Address, 1961 (public domain)",
+        "source_url": "https://www.jfklibrary.org/learn/about-jfk/historic-speeches/inaugural-address",
+        "pool_id": "jfk-ask-not",
+        "author": "John F. Kennedy",
+        "work": "Inaugural Address",
+        "year": "1961",
+        "kind": "speech",
+        "public_domain_basis": "Federal government work (17 U.S.C. § 105): spoken by the U.S. President in his official duties, so there is no copyright.",
+        "modern_language": true,
+        "text_verified": true
       },
       "reference_clip": null,
       "style_rubric": {
@@ -25,23 +40,54 @@
           "playful menace built with pauses before key words",
           "wide pitch swings for emphasis"
         ],
-        "avoid": ["reciting famous film lines", "slurs or mocking any group"]
+        "avoid": [
+          "reciting famous film lines",
+          "slurs or mocking any group"
+        ]
       },
       "delivery_profile": {
-        "rate_sps": [2.8, 4.2],
-        "pitch_var_st": [3.0, 7.0],
-        "pause_ratio": [0.15, 0.40],
-        "energy_var_db": [7.0, 14.0]
+        "rate_sps": [
+          2.8,
+          4.2
+        ],
+        "pitch_var_st": [
+          3.0,
+          7.0
+        ],
+        "pause_ratio": [
+          0.15,
+          0.4
+        ],
+        "energy_var_db": [
+          7.0,
+          14.0
+        ]
       }
     },
     {
       "id": "jason-statham",
       "name": "Jason Statham",
-      "aliases": ["jason statham", "statham", "jason", "stat ham", "jason stathem", "the stath"],
+      "aliases": [
+        "jason statham",
+        "statham",
+        "jason",
+        "stat ham",
+        "jason stathem",
+        "the stath"
+      ],
       "dtmf": "2",
       "phrase": {
-        "text": "Jack and Jill went up the hill to fetch a pail of water. Jack fell down and broke his crown, and Jill came tumbling after. Up Jack got, and home did trot, as fast as he could caper.",
-        "source": "Traditional English nursery rhyme (public domain)"
+        "text": "Jack and Jill went up the hill to fetch a pail of water. Jack fell down and broke his crown, and Jill came tumbling after.",
+        "source": "Traditional nursery rhyme, Jack and Jill, c. 1765 (public domain)",
+        "source_url": "https://www.gutenberg.org/ebooks/10607",
+        "pool_id": "jack-jill",
+        "author": "Traditional nursery rhyme",
+        "work": "Jack and Jill",
+        "year": "c. 1765",
+        "kind": "nursery-rhyme",
+        "public_domain_basis": "Anonymous traditional rhyme, first printed around 1765; wording follows the 1916 Real Mother Goose.",
+        "modern_language": true,
+        "text_verified": true
       },
       "reference_clip": null,
       "style_rubric": {
@@ -53,23 +99,52 @@
           "flat, controlled affect, intensity held in reserve",
           "little pitch movement; emphasis through force, not melody"
         ],
-        "avoid": ["reciting famous film lines", "slurs or mocking any group"]
+        "avoid": [
+          "reciting famous film lines",
+          "slurs or mocking any group"
+        ]
       },
       "delivery_profile": {
-        "rate_sps": [3.4, 5.0],
-        "pitch_var_st": [1.0, 3.5],
-        "pause_ratio": [0.05, 0.25],
-        "energy_var_db": [4.0, 10.0]
+        "rate_sps": [
+          3.4,
+          5.0
+        ],
+        "pitch_var_st": [
+          1.0,
+          3.5
+        ],
+        "pause_ratio": [
+          0.05,
+          0.25
+        ],
+        "energy_var_db": [
+          4.0,
+          10.0
+        ]
       }
     },
     {
       "id": "morgan-freeman",
       "name": "Morgan Freeman",
-      "aliases": ["morgan freeman", "freeman", "morgan", "morgan freedman"],
+      "aliases": [
+        "morgan freeman",
+        "freeman",
+        "morgan",
+        "morgan freedman"
+      ],
       "dtmf": "3",
       "phrase": {
         "text": "Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal.",
-        "source": "Abraham Lincoln, Gettysburg Address, 1863 (public domain)"
+        "source": "Abraham Lincoln, Gettysburg Address, 1863 (public domain)",
+        "source_url": "https://www.abrahamlincolnonline.org/lincoln/speeches/gettysburg.htm",
+        "pool_id": "lincoln-gettysburg-open",
+        "author": "Abraham Lincoln",
+        "work": "Gettysburg Address",
+        "year": "1863",
+        "kind": "speech",
+        "public_domain_basis": "Published in 1863, long past any copyright term; also an official address by the U.S. President.",
+        "modern_language": true,
+        "text_verified": true
       },
       "reference_clip": null,
       "style_rubric": {
@@ -81,13 +156,28 @@
           "calm, wise, storytelling warmth with a soft Southern lilt",
           "gentle, controlled pitch movement; never shouty"
         ],
-        "avoid": ["reciting famous film lines", "slurs or mocking any group"]
+        "avoid": [
+          "reciting famous film lines",
+          "slurs or mocking any group"
+        ]
       },
       "delivery_profile": {
-        "rate_sps": [2.2, 3.6],
-        "pitch_var_st": [1.5, 4.5],
-        "pause_ratio": [0.20, 0.45],
-        "energy_var_db": [4.0, 9.0]
+        "rate_sps": [
+          2.2,
+          3.6
+        ],
+        "pitch_var_st": [
+          1.5,
+          4.5
+        ],
+        "pause_ratio": [
+          0.2,
+          0.45
+        ],
+        "energy_var_db": [
+          4.0,
+          9.0
+        ]
       }
     }
   ]
