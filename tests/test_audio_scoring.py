@@ -150,3 +150,23 @@ def test_early_stop_is_scored_on_actual_duration_not_padded(tmp_path, week1):
     r = score_take(str(wav), celeb, celeb.phrase, MockProvider(), CFG)
     assert r.features["duration_s"] == pytest.approx(f.duration_s, abs=0.05)
     assert 0 < r.total <= 100
+
+
+def test_trim_trailing_silence_keeps_speech_and_drops_the_tail(tmp_path):
+    from app.audio_features import load_audio, trim_trailing_silence, trim_wav_trailing_silence
+
+    # 4s of speech-like audio followed by 3s of digital silence.
+    speak = speechlike(tmp_path / "body.wav", seconds=4, f0=120, syll_rate=4.0, pauses=(1.5,))
+    x = load_audio(speak)
+    silence = np.zeros(16000 * 3, dtype=np.float32)
+    padded = tmp_path / "padded.wav"
+    sf.write(padded, np.concatenate([x, silence]), 16000, subtype="PCM_16")
+    raw = load_audio(padded)
+    assert raw.shape[0] >= 16000 * 6.5
+    trimmed = trim_trailing_silence(raw)
+    # Leaves a short pad (~0.15s) after the last speech, not the 3s tail.
+    assert trimmed.shape[0] < raw.shape[0] - 16000 * 2
+    assert trimmed.shape[0] > 16000 * 3
+    trim_wav_trailing_silence(padded)
+    on_disk = load_audio(padded)
+    assert on_disk.shape[0] == trimmed.shape[0]

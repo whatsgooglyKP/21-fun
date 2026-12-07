@@ -237,3 +237,41 @@ def dtw_distance(a: list[float] | np.ndarray, b: list[float] | np.ndarray, band:
         for j in range(lo, hi + 1):
             D[i, j] = abs(a[i - 1] - b[j - 1]) + min(D[i - 1, j - 1], D[i - 1, j] + step_penalty, D[i, j - 1] + step_penalty)
     return float(D[n, m] / (n + m))
+
+
+PAD_AFTER_SPEECH_S = 0.15
+
+
+def trim_trailing_silence(x, pad_s: float = PAD_AFTER_SPEECH_S):
+    """Cut the file after the last active frame plus a short pad.
+
+    Uses the same energy gate as extract(), so an auto-stop that waited 2.5s
+    of quiet is not scored as a long trailing pause. Unchanged if no speech.
+    """
+    import numpy as np
+    x = np.asarray(x, dtype=np.float32)
+    if len(x) < FRAME:
+        return x
+    fr = _frames(x, FRAME)
+    rms = np.sqrt(np.mean(fr ** 2, axis=1) + 1e-12)
+    db = 20 * np.log10(rms + 1e-9)
+    peak = float(np.percentile(db, 98)) if len(db) else -120.0
+    floor = float(np.percentile(db, 10)) if len(db) else -120.0
+    thr = max(floor + 12.0, peak - 35.0, -60.0)
+    active = _drop_short(_close_gaps(db > thr, 12), 6)
+    act = np.flatnonzero(active)
+    if len(act) == 0:
+        return x
+    last = int(act[-1])
+    cut = min(len(x), last * HOP + FRAME + int(pad_s * SR))
+    return x[: max(cut, FRAME)]
+
+
+def trim_wav_trailing_silence(path: Path, pad_s: float = PAD_AFTER_SPEECH_S) -> Path:
+    """Rewrite a WAV in place with trailing silence removed. Used after an early stop."""
+    import soundfile as sf
+    x = load_audio(path)
+    y = trim_trailing_silence(x, pad_s)
+    if len(y) < len(x):
+        sf.write(str(path), y, SR, subtype="PCM_16")
+    return path

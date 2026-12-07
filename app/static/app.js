@@ -2,6 +2,7 @@
 (function () {
   const swipe = window.ImpressionSwipe;
   const karaoke = window.ImpressionKaraoke;
+  const silence = window.ImpressionSilence;
   const overlay = document.getElementById("overlay");
   if (!overlay || !karaoke) return;
 
@@ -16,6 +17,7 @@
   const ovScore = document.getElementById("ov-score");
   const ovActions = document.getElementById("ov-actions");
   const buzzer = document.getElementById("buzzer");
+  const ovWrap = document.getElementById("ov-wrap");
 
   const deck = document.getElementById("deck");
   const cardEl = document.getElementById("card");
@@ -30,7 +32,8 @@
   let sessionGen = 0;
   const MIN_TAKE_S = 2;
   const CAP_S = 21;
-  let rec = { stream: null, recorder: null, chunks: [], timer: null, started: 0, celeb: null, origin: "generator", karaokeAt: 0, karaokeDur: 0 };
+  let rec = { stream: null, recorder: null, chunks: [], timer: null, started: 0, celeb: null, origin: "generator", karaokeAt: 0, karaokeDur: 0,
+    audioCtx: null, analyser: null, levelBuf: null, ambient: [], detector: null };
 
   function fillCard(el, c, isShadow) {
     if (!el || !c) return;
@@ -211,6 +214,7 @@
   function showOverlay(title, body, extras) {
     overlay.hidden = false;
     overlay.classList.toggle("recording", !!(extras && extras.recording));
+    if (ovWrap) ovWrap.hidden = true;
     ovTitle.textContent = title;
     ovBody.textContent = body || "";
     ovCount.hidden = true; ovTimer.hidden = true; ovMeter.hidden = true; ovScore.hidden = true;
@@ -276,7 +280,34 @@
     if (rec.timer) { clearInterval(rec.timer); rec.timer = null; }
     if (rec.recorder && rec.recorder.state !== "inactive") try { rec.recorder.stop(); } catch (e) {}
     if (rec.stream) rec.stream.getTracks().forEach(function (t) { t.stop(); });
-    rec.stream = null; rec.recorder = null;
+    if (rec.audioCtx) { try { rec.audioCtx.close(); } catch (e) {} }
+    rec.stream = null; rec.recorder = null; rec.audioCtx = null; rec.analyser = null; rec.detector = null;
+    if (ovWrap) ovWrap.hidden = true;
+  }
+
+  /* Mic + level meter. Opened before the countdown so ambient noise can be measured. */
+  async function openMic() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec.stream = stream;
+    rec.ambient = [];
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx && silence) {
+        rec.audioCtx = new Ctx();
+        const src = rec.audioCtx.createMediaStreamSource(stream);
+        rec.analyser = rec.audioCtx.createAnalyser();
+        rec.analyser.fftSize = 2048;
+        src.connect(rec.analyser);
+        rec.levelBuf = new Float32Array(rec.analyser.fftSize);
+      }
+    } catch (e) { rec.audioCtx = null; rec.analyser = null; }
+    return stream;
+  }
+
+  function levelNow() {
+    if (!rec.analyser || !rec.levelBuf || !silence) return null;
+    rec.analyser.getFloatTimeDomainData(rec.levelBuf);
+    return silence.rms(rec.levelBuf);
   }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -286,6 +317,16 @@
     const gen = ++sessionGen;
     rec.celeb = celeb;
     rec.origin = origin || "generator";
+    try {
+      await openMic();
+    } catch (err) {
+      if (stale(gen)) return;
+      showOverlay("Microphone needed", "Allow the mic to record your impression, then try Record again.");
+      ovActions.innerHTML = '<button type="button" class="btn skip" id="ov-close">Close</button>';
+      document.getElementById("ov-close").onclick = hideOverlay;
+      return;
+    }
+    if (stale(gen)) { stopMic(); return; }
     showOverlay("Get ready", "", {
       keepLine: true,
       fn: function () {
@@ -297,7 +338,13 @@
     for (const n of [3, 2, 1]) {
       if (stale(gen)) return;
       ovCount.textContent = String(n);
-      await sleep(900);
+      // Sample ambient RMS through the countdown (about 9 samples per second).
+      for (let i = 0; i < 9; i++) {
+        const lv = levelNow();
+        if (lv != null) rec.ambient.push(lv);
+        await sleep(100);
+        if (stale(gen)) return;
+      }
     }
     if (stale(gen)) return;
     ovCount.textContent = "GO";
@@ -308,22 +355,12 @@
   }
 
   async function capture(celeb, origin, gen) {
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (err) {
-      if (stale(gen)) return;
-      showOverlay("Microphone needed", "Allow the mic to record your impression, then try Record again.");
-      ovActions.innerHTML = '<button type="button" class="btn skip" id="ov-close">Close</button>';
-      document.getElementById("ov-close").onclick = hideOverlay;
-      return;
-    }
-    if (stale(gen)) {
-      stream.getTracks().forEach(function (t) { t.stop(); });
-      return;
-    }
-    rec.stream = stream;
+    const stream = rec.stream;
+    if (!stream || stale(gen)) { stopMic(); return; }
     rec.chunks = [];
+    rec.detector = silence
+      ? new silence.Detector({ threshold: silence.thresholdFromAmbient(rec.ambient) })
+      : null;
     const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus"
                : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
     rec.recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
@@ -349,6 +386,15 @@
       ovSecs.textContent = String(Math.ceil(left));
       ovMeter.querySelector("i").style.width = Math.min(100, (elapsed / CAP_S) * 100) + "%";
       tickKaraoke();
+      if (rec.detector) {
+        const lv = levelNow();
+        if (lv != null) {
+          const st = rec.detector.observe(lv, 0.1);
+          // Subtle cue for the last second of the quiet window.
+          if (ovWrap) ovWrap.hidden = !(st === "hold" && rec.detector.silentS >= silence.SILENCE_AFTER_S - silence.CUE_BEFORE_STOP_S);
+          if (st === "stop") { stopRecording(); return; }
+        }
+      }
       if (elapsed >= CAP_S) {
         clearInterval(rec.timer); rec.timer = null;
         if (buzzer) { try { buzzer.currentTime = 0; buzzer.play(); } catch (e) {} }

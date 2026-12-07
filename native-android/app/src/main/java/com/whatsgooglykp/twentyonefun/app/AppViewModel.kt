@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.whatsgooglykp.twentyonefun.app.audio.Recorder
+import com.whatsgooglykp.twentyonefun.app.audio.SilenceDetector
 import com.whatsgooglykp.twentyonefun.app.audio.Sounds
 import com.whatsgooglykp.twentyonefun.app.audio.Wav
 import com.whatsgooglykp.twentyonefun.app.community.Community
@@ -22,7 +23,6 @@ import com.whatsgooglykp.twentyonefun.app.scoring.Scoring
 import com.whatsgooglykp.twentyonefun.app.scoring.ScoringConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -35,7 +35,7 @@ enum class Tab { PLAY, WEEK, FEED }
 
 sealed interface RecordPhase {
     data class Countdown(val n: Int) : RecordPhase
-    data class Recording(val elapsedS: Double, val level: Float) : RecordPhase
+    data class Recording(val elapsedS: Double, val level: Float, val wrappingUp: Boolean = false) : RecordPhase
     data object Analyzing : RecordPhase
     data class Result(val report: ScoreReport, val file: File, val durationS: Double) : RecordPhase
     data object TooShort : RecordPhase
@@ -120,27 +120,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         recordJob?.cancel()
         _state.update { it.copy(session = RecordSession(celeb, weekId, RecordPhase.Countdown(3)), post = PostState()) }
         recordJob = viewModelScope.launch {
-            for (n in 3 downTo 1) { setPhase(RecordPhase.Countdown(n)); delay(1000) }
+            val ambient = try {
+                recorder.collectAmbient(3.0) { _, elapsed ->
+                    val n = when {
+                        elapsed < 1.0 -> 3
+                        elapsed < 2.0 -> 2
+                        else -> 1
+                    }
+                    setPhase(RecordPhase.Countdown(n))
+                }
+            } catch (e: Exception) {
+                setPhase(RecordPhase.Failed(e.message ?: "Microphone unavailable")); return@launch
+            }
+            val det = SilenceDetector(SilenceDetector.thresholdFromAmbient(ambient))
             sounds.startBeep()
             setPhase(RecordPhase.Recording(0.0, 0f))
             val pcm = try {
-                recorder.record(MAX_TAKE_SECONDS) { level, t -> setPhase(RecordPhase.Recording(t, level)) }
+                recorder.record(MAX_TAKE_SECONDS) { peak, t, rms ->
+                    val st = det.observe(rms, 0.05)
+                    if (st == SilenceDetector.State.STOP) recorder.requestStop()
+                    setPhase(RecordPhase.Recording(t, peak, wrappingUp = det.showCue()))
+                }
             } catch (e: Exception) {
                 setPhase(RecordPhase.Failed(e.message ?: "Recording failed")); return@launch
             }
             sounds.buzzer()
-            val durationS = pcm.size / 16000.0
-            if (durationS < MIN_TAKE_SECONDS) {
+            val capturedS = pcm.size / 16000.0
+            if (capturedS < MIN_TAKE_SECONDS) {
                 setPhase(RecordPhase.TooShort)
                 return@launch
             }
             setPhase(RecordPhase.Analyzing)
             val ctx = getApplication<Application>()
-            val (report, file) = withContext(Dispatchers.Default) {
-                val r = Scoring.score(FeatureExtractor.extract(FeatureExtractor.pcm16ToFloat(pcm), cfg.maxTakeSeconds + 0.5),
+            val (report, file, durationS) = withContext(Dispatchers.Default) {
+                val trimmed = FeatureExtractor.trimTrailingSilence(pcm)
+                val r = Scoring.score(FeatureExtractor.extract(FeatureExtractor.pcm16ToFloat(trimmed), cfg.maxTakeSeconds + 0.5),
                     celeb.phrase.text, celeb.deliveryProfile, cfg)
-                val f = File(ctx.cacheDir, "take-latest.wav").also { Wav.write(it, pcm) }
-                r to f
+                val f = File(ctx.cacheDir, "take-latest.wav").also { Wav.write(it, trimmed) }
+                Triple(r, f, trimmed.size / 16000.0)
             }
             setPhase(RecordPhase.Result(report, file, durationS))
         }

@@ -84,8 +84,15 @@ h1{font-size:28px;margin:.2em 0}.sub,.muted{color:var(--muted)}small{color:var(-
 .overlay.recording .sheet{width:min(100%,430px);margin:0 auto;border-radius:20px 20px 0 0;
   min-height:min(85vh,720px);justify-content:flex-start;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .overlay.recording .ov-actions{margin-top:auto;padding-top:16px}
+.wrap-up{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);
+  font-size:13px;font-weight:700;margin:10px 0 0;min-height:22px}
+.wrap-up[hidden]{display:none}
+.wrap-ring{width:16px;height:16px;border:2px solid var(--brand);border-right-color:transparent;border-radius:50%;
+  animation:wrap-spin .7s linear infinite}
+@keyframes wrap-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){
   .karaoke .w,.meter i,.impr-card{transition:none!important;transform:none}
+  .wrap-ring{animation:none;border-color:var(--brand);opacity:.8}
 }
 
 /* Tab bar */

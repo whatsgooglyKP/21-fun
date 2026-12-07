@@ -195,6 +195,36 @@ object FeatureExtractor {
         }
         return out
     }
+
+    const val PAD_AFTER_SPEECH_S = 0.15
+
+    /** Cut after the last active frame plus a short pad, so a 2.5s auto-stop tail is not scored. */
+    fun trimTrailingSilence(input: FloatArray, padS: Double = PAD_AFTER_SPEECH_S): FloatArray {
+        val nFrames = frameCount(input.size, FRAME)
+        if (nFrames <= 0) return input
+        val db = DoubleArray(nFrames) { i ->
+            val start = i * HOP
+            var sum = 0.0
+            for (k in 0 until FRAME) { val v = sample(input, start + k); sum += v * v }
+            val rms = kotlin.math.sqrt(sum / FRAME + 1e-12)
+            20 * kotlin.math.log10(rms + 1e-9)
+        }
+        val peak = if (db.isNotEmpty()) percentile(db, 98.0) else -120.0
+        val floor = if (db.isNotEmpty()) percentile(db, 10.0) else -120.0
+        val thr = maxOf(floor + 12.0, peak - 35.0, -60.0)
+        var active = BooleanArray(nFrames) { db[it] > thr }
+        active = dropShort(closeGaps(active, 12), 6)
+        var last = -1
+        for (i in active.indices.reversed()) if (active[i]) { last = i; break }
+        if (last < 0) return input
+        val cut = minOf(input.size, last * HOP + FRAME + (padS * SR).toInt())
+        return input.copyOf(maxOf(cut, FRAME))
+    }
+
+    fun trimTrailingSilence(pcm: ShortArray, padS: Double = PAD_AFTER_SPEECH_S): ShortArray {
+        val f = trimTrailingSilence(pcm16ToFloat(pcm), padS)
+        return ShortArray(f.size) { i -> (f[i].coerceIn(-1f, 1f) * 32767f).toInt().toShort() }
+    }
 }
 
 /** Minimal port of scipy.signal.find_peaks(x, prominence=p, distance=d). */

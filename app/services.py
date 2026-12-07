@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Optional
 
 from .audio_convert import MIN_TAKE_SECONDS, to_wav, wav_duration_s
-from .audio_features import AudioFeatures, extract
+from .audio_features import AudioFeatures, extract, trim_wav_trailing_silence
 from .bank import find_in, generator_pool
 from .challenges import Celebrity, Challenge, current_challenge, load_all
 from .config import Settings
@@ -67,6 +67,8 @@ class Hotline:
                 self.db.update_take(take_id, status="failed", filter_reasons="too_short")
                 self._delete_audio(take_id)
                 return None
+            # Too-short is decided on the captured length; trimming only affects scoring.
+            trim_wav_trailing_silence(wav)
             transcript = take.get("transcript")
             if not transcript:
                 transcript = self.transcriber.transcribe(str(wav))

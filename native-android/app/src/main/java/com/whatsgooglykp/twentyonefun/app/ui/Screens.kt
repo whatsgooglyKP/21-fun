@@ -162,6 +162,9 @@ fun RecordScreen(
                 MeterBar(p.level, Brand.Yellow, Modifier.padding(horizontal = 60.dp))
                 KaraokeText(celeb.phrase.text, idx)
                 AttributionText(celeb.attribution, center = true)
+                if (p.wrappingUp) {
+                    Text("Wrapping up…", color = Brand.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = onStop,

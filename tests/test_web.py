@@ -193,6 +193,7 @@ def test_stop_button_ends_recording_early(env):
     for path in ("/", "/challenge"):
         html = c.get(path).text
         assert "/static/app.js" in html
+        assert "/static/silence.js" in html
         assert 'id="ov-actions"' in html
         assert 'id="buzzer"' in html
     # Stop is large, brand red, white, thumb-reachable at the bottom of the recording sheet
@@ -212,7 +213,7 @@ def test_stop_button_ends_recording_early(env):
 def test_service_worker_cache_version_bumped(env):
     c, *_ = env
     sw = c.get("/sw.js").text
-    assert 'const VERSION = "v4"' in sw
+    assert 'const VERSION = "v5"' in sw
 
 
 def test_server_accepts_short_early_stop_and_rejects_tiny_takes(env, tmp_path):
@@ -233,3 +234,19 @@ def test_server_accepts_short_early_stop_and_rejects_tiny_takes(env, tmp_path):
     err = r.json()
     assert err["ok"] is False
     assert err["error"] == "too_short" or "too_short" in str(err.get("error"))
+
+
+
+def test_silence_auto_stop_is_wired(env):
+    c, *_ = env
+    js = c.get("/static/app.js").text
+    sil = c.get("/static/silence.js").text
+    html = c.get("/").text
+    assert "ImpressionSilence" in js
+    assert "thresholdFromAmbient" in js and "detector.observe" in js
+    assert "openMic" in js  # mic opens during the countdown to measure ambient noise
+    assert "Wrapping up" in html or "ov-wrap" in html
+    assert "SILENCE_AFTER_S = 2.5" in sil
+    assert "MIN_SPEECH_S = 0.5" in sil
+    css = c.get("/static/style.css").text
+    assert ".wrap-up" in css and ".wrap-ring" in css

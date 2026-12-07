@@ -1,7 +1,7 @@
 /* 21-fun service worker: caches the app shell only.
  * NEVER caches: non-GET requests, /api/*, /media/*, /admin/*, /references/*, or anything cross-origin.
  * Uploads (POST /api/take) and audio always go straight to the network. */
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL_CACHE = "21fun-shell-" + VERSION;
 const PAGE_CACHE = "21fun-pages-" + VERSION;
 const SHELL = [
@@ -10,6 +10,7 @@ const SHELL = [
   "/static/app.js",
   "/static/swipe.js",
   "/static/karaoke.js",
+  "/static/silence.js",
   "/static/pwa.js",
   "/static/buzzer.wav",
   "/static/manifest.webmanifest",
