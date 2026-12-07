@@ -54,14 +54,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.whatsgooglykp.twentyonefun.app.MAX_TAKE_SECONDS
 import com.whatsgooglykp.twentyonefun.app.PostState
+import com.whatsgooglykp.twentyonefun.app.EndReason
 import com.whatsgooglykp.twentyonefun.app.RecordPhase
 import com.whatsgooglykp.twentyonefun.app.RecordSession
+import com.whatsgooglykp.twentyonefun.app.scoring.Completeness
 import com.whatsgooglykp.twentyonefun.app.community.CommunityStatus
 import com.whatsgooglykp.twentyonefun.app.community.REPORT_REASONS
 import com.whatsgooglykp.twentyonefun.app.community.TakeDoc
 import com.whatsgooglykp.twentyonefun.app.content.Celebrity
 import com.whatsgooglykp.twentyonefun.app.content.Challenge
-import com.whatsgooglykp.twentyonefun.app.content.Karaoke
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -125,10 +126,11 @@ fun PlayScreen(card: Celebrity?, bankSize: Int, onRecord: () -> Unit, onSkip: ()
 @Composable
 fun RecordScreen(
     session: RecordSession,
-    karaokeDurationS: Double,
     post: PostState,
     community: CommunityStatus,
     onStop: () -> Unit,
+    onScoreIt: () -> Unit,
+    onDoOver: () -> Unit,
     onClose: () -> Unit,
     onRetry: () -> Unit,
     onNext: () -> Unit,
@@ -137,7 +139,7 @@ fun RecordScreen(
     onPost: () -> Unit,
 ) {
     val celeb = session.celeb
-    val recording = session.phase is RecordPhase.Recording
+    val recording = session.phase is RecordPhase.Recording || session.phase is RecordPhase.Review
     Column(Modifier.fillMaxSize().then(if (recording) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -148,19 +150,17 @@ fun RecordScreen(
             is RecordPhase.Countdown -> {
                 Text("${p.n}", color = Brand.Yellow, fontSize = 96.sp, fontWeight = FontWeight.Black)
                 Text("Get ready. Recording starts after the beep.", color = Brand.Muted, fontSize = 14.sp)
-                KaraokeText(celeb.phrase.text, -1)
+                LineText(celeb.phrase.text)
                 AttributionText(celeb.attribution, center = true)
             }
             is RecordPhase.Recording -> {
-                val words = Karaoke.splitWords(celeb.phrase.text).size
-                val idx = Karaoke.currentWordIndex(p.elapsedS, karaokeDurationS, words)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(12.dp).clip(RoundedCornerShape(50)).background(Brand.Red))
                     Text("REC  %.1fs / %.0fs".format(p.elapsedS, MAX_TAKE_SECONDS), color = Brand.White, fontWeight = FontWeight.Bold)
                 }
                 MeterBar((p.elapsedS / MAX_TAKE_SECONDS).toFloat())
                 MeterBar(p.level, Brand.Yellow, Modifier.padding(horizontal = 60.dp))
-                KaraokeText(celeb.phrase.text, idx)
+                LineText(celeb.phrase.text)
                 AttributionText(celeb.attribution, center = true)
                 if (p.wrappingUp) {
                     Text("Wrapping up…", color = Brand.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -173,6 +173,28 @@ fun RecordScreen(
                 ) {
                     Text("Stop", color = Brand.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
+            }
+            is RecordPhase.Review -> {
+                val why = when (p.reason) {
+                    EndReason.SILENCE -> "We heard you finish."
+                    EndReason.MAX -> "That's the 21 second limit."
+                    EndReason.STOP -> "You stopped the take."
+                }
+                Text("Score it?", color = Brand.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text("$why (${p.durationS.roundToInt()} s)", color = Brand.Muted, fontSize = 14.sp)
+                LineText(celeb.phrase.text)
+                AttributionText(celeb.attribution, center = true)
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = onScoreIt,
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand.ScoreGreen),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) { Text("Score It?", color = Brand.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                Button(
+                    onClick = onDoOver,
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Red),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) { Text("Do-Over", color = Brand.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             }
             RecordPhase.Analyzing -> Text("Scoring on your phone...", color = Brand.Fg, fontSize = 20.sp)
             RecordPhase.TooShort -> {
@@ -213,6 +235,7 @@ private fun ResultView(
         BreakdownRow("Energy", rep.breakdown["energy"] ?: 0.0)
         BreakdownRow("Pitch", rep.breakdown["pitch"] ?: 0.0)
         BreakdownRow("Style", rep.breakdown["style_match"] ?: 0.0)
+        CompletenessRow(rep.completeness)
         Spacer(Modifier.height(6.dp))
         Text(rep.components.entries.joinToString("  \u00B7  ") { (k, c) -> "${label(k)} ${c.points.roundToInt()}/${c.weight.roundToInt()}" },
             color = Brand.Muted, fontSize = 12.sp)
@@ -241,6 +264,18 @@ private fun ResultView(
             }
         }
     }
+}
+
+@Composable
+private fun CompletenessRow(c: Completeness) {
+    val f = c.factor
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Complete", color = Brand.Fg, fontSize = 14.sp, modifier = Modifier.fillMaxWidth(0.28f))
+        MeterBar(f.toFloat(), if (f >= 0.9) Brand.Mint else if (f >= 0.4) Brand.Yellow else Brand.Red, Modifier.weight(1f))
+        Text("\u00D7%.2f".format(f), color = Brand.Muted, fontSize = 13.sp)
+    }
+    c.message?.let { Text(it, color = Brand.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
 }
 
 private fun label(k: String) = when (k) {

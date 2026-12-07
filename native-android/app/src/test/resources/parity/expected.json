@@ -18,30 +18,46 @@
    "pause_ratio": 0.087,
    "clipped_ratio": 0.0
   },
-  "total": 53.2,
+  "total": 40.5,
   "breakdown": {
    "pace": 10.0,
-   "energy": 2.4,
-   "pitch": 2.3,
-   "style_match": 4.4
+   "energy": 0.8,
+   "pitch": 0.7,
+   "style_match": 4.2
   },
   "components": {
    "delivery_profile": {
-    "value": 0.4165,
+    "value": 0.2227,
     "weight": 50.0,
-    "points": 20.83
+    "points": 11.14
    },
    "style": {
-    "value": 0.4374,
+    "value": 0.3395,
     "weight": 31.25,
-    "points": 13.67
+    "points": 10.61
    },
    "commitment": {
     "value": 1.0,
     "weight": 18.75,
     "points": 18.75
    }
-  }
+  },
+  "completeness": {
+   "factor": 1.0,
+   "coverage": 0.904,
+   "parts": {
+    "syllables": 0.904,
+    "duration": 1.0,
+    "voiced": 1.0
+   },
+   "expected_syllables": 47,
+   "heard_syllables": 34,
+   "min_span_s": 11.06,
+   "heard_span_s": 11.67,
+   "words_source": null,
+   "message": null
+  },
+  "raw_total": 40.5
  },
  {
   "file": "fast.wav",
@@ -62,30 +78,46 @@
    "pause_ratio": 0.034,
    "clipped_ratio": 0.0
   },
-  "total": 58.3,
+  "total": 44.1,
   "breakdown": {
-   "pace": 5.7,
-   "energy": 10.0,
-   "pitch": 2.6,
-   "style_match": 4.9
+   "pace": 3.0,
+   "energy": 9.5,
+   "pitch": 0.9,
+   "style_match": 4.7
   },
   "components": {
    "delivery_profile": {
-    "value": 0.4869,
+    "value": 0.2609,
     "weight": 50.0,
-    "points": 24.35
+    "points": 13.04
    },
    "style": {
-    "value": 0.4902,
+    "value": 0.3923,
     "weight": 31.25,
-    "points": 15.32
+    "points": 12.26
    },
    "commitment": {
-    "value": 0.9928,
+    "value": 1.0,
     "weight": 18.75,
-    "points": 18.61
+    "points": 18.75
    }
-  }
+  },
+  "completeness": {
+   "factor": 1.0,
+   "coverage": 1.0,
+   "parts": {
+    "syllables": 1.0,
+    "duration": 1.0,
+    "voiced": 1.0
+   },
+   "expected_syllables": 28,
+   "heard_syllables": 72,
+   "min_span_s": 5.6,
+   "heard_span_s": 14.69,
+   "words_source": null,
+   "message": null
+  },
+  "raw_total": 44.1
  },
  {
   "file": "wide.wav",
@@ -106,29 +138,225 @@
    "pause_ratio": 0.09,
    "clipped_ratio": 0.0
   },
-  "total": 84.2,
+  "total": 73.1,
   "breakdown": {
-   "pace": 10.0,
-   "energy": 9.6,
-   "pitch": 3.9,
-   "style_match": 7.5
+   "pace": 9.5,
+   "energy": 7.0,
+   "pitch": 1.7,
+   "style_match": 7.6
   },
   "components": {
    "delivery_profile": {
-    "value": 0.8381,
+    "value": 0.6425,
     "weight": 50.0,
-    "points": 41.9
+    "points": 32.12
    },
    "style": {
-    "value": 0.7535,
+    "value": 0.7114,
     "weight": 31.25,
-    "points": 23.55
+    "points": 22.23
    },
    "commitment": {
     "value": 1.0,
     "weight": 18.75,
     "points": 18.75
    }
-  }
+  },
+  "completeness": {
+   "factor": 1.0,
+   "coverage": 1.0,
+   "parts": {
+    "syllables": 1.0,
+    "duration": 1.0,
+    "voiced": 1.0
+   },
+   "expected_syllables": 53,
+   "heard_syllables": 65,
+   "min_span_s": 9.64,
+   "heard_span_s": 17.7,
+   "words_source": null,
+   "message": null
+  },
+  "raw_total": 73.1
+ },
+ {
+  "file": "short.wav",
+  "celeb_id": "morgan-freeman",
+  "features": {
+   "duration_s": 3.5,
+   "speech_s": 3.19,
+   "speech_span_s": 3.19,
+   "active_ratio": 0.911,
+   "median_db": -19.722,
+   "energy_var_db": 10.283,
+   "pitch_median_hz": 121.867,
+   "pitch_var_st": 1.281,
+   "pitched_ratio": 0.912,
+   "syllables": 14,
+   "rate_sps": 4.389,
+   "pause_count": 0,
+   "pause_ratio": 0.0,
+   "clipped_ratio": 0.0
+  },
+  "total": 0.0,
+  "breakdown": {
+   "pace": 2.3,
+   "energy": 1.1,
+   "pitch": 2.0,
+   "style_match": 1.8
+  },
+  "components": {
+   "delivery_profile": {
+    "value": 0.0869,
+    "weight": 50.0,
+    "points": 4.35
+   },
+   "style": {
+    "value": 0.1152,
+    "weight": 31.25,
+    "points": 3.6
+   },
+   "commitment": {
+    "value": 0.9614,
+    "weight": 18.75,
+    "points": 18.03
+   }
+  },
+  "completeness": {
+   "factor": 0.0,
+   "coverage": 0.321,
+   "parts": {
+    "syllables": 0.372,
+    "duration": 0.321,
+    "voiced": 0.534
+   },
+   "expected_syllables": 47,
+   "heard_syllables": 14,
+   "min_span_s": 11.06,
+   "heard_span_s": 3.19,
+   "words_source": null,
+   "message": "You didn't finish the line: only about 32% of it came through, so your score was cut."
+  },
+  "raw_total": 26.0
+ },
+ {
+  "file": "part.wav",
+  "celeb_id": "morgan-freeman",
+  "features": {
+   "duration_s": 8.0,
+   "speech_s": 7.69,
+   "speech_span_s": 7.69,
+   "active_ratio": 0.961,
+   "median_db": -19.706,
+   "energy_var_db": 10.376,
+   "pitch_median_hz": 121.42,
+   "pitch_var_st": 1.268,
+   "pitched_ratio": 0.902,
+   "syllables": 32,
+   "rate_sps": 4.161,
+   "pause_count": 0,
+   "pause_ratio": 0.0,
+   "clipped_ratio": 0.0
+  },
+  "total": 12.0,
+  "breakdown": {
+   "pace": 3.1,
+   "energy": 1.1,
+   "pitch": 2.0,
+   "style_match": 2.8
+  },
+  "components": {
+   "delivery_profile": {
+    "value": 0.0987,
+    "weight": 50.0,
+    "points": 4.94
+   },
+   "style": {
+    "value": 0.2038,
+    "weight": 31.25,
+    "points": 6.37
+   },
+   "commitment": {
+    "value": 0.9831,
+    "weight": 18.75,
+    "points": 18.43
+   }
+  },
+  "completeness": {
+   "factor": 0.405,
+   "coverage": 0.773,
+   "parts": {
+    "syllables": 0.851,
+    "duration": 0.773,
+    "voiced": 1.0
+   },
+   "expected_syllables": 47,
+   "heard_syllables": 32,
+   "min_span_s": 11.06,
+   "heard_span_s": 7.69,
+   "words_source": null,
+   "message": "You didn't finish the line: only about 77% of it came through, so your score was cut."
+  },
+  "raw_total": 29.7
+ },
+ {
+  "file": "mid.wav",
+  "celeb_id": "jack-nicholson",
+  "features": {
+   "duration_s": 7.0,
+   "speech_s": 6.18,
+   "speech_span_s": 6.7,
+   "active_ratio": 0.883,
+   "median_db": -19.469,
+   "energy_var_db": 10.278,
+   "pitch_median_hz": 128.471,
+   "pitch_var_st": 1.274,
+   "pitched_ratio": 0.924,
+   "syllables": 25,
+   "rate_sps": 3.731,
+   "pause_count": 1,
+   "pause_ratio": 0.078,
+   "clipped_ratio": 0.0
+  },
+  "total": 56.8,
+  "breakdown": {
+   "pace": 9.5,
+   "energy": 9.9,
+   "pitch": 0.5,
+   "style_match": 6.1
+  },
+  "components": {
+   "delivery_profile": {
+    "value": 0.4314,
+    "weight": 50.0,
+    "points": 21.57
+   },
+   "style": {
+    "value": 0.5372,
+    "weight": 31.25,
+    "points": 16.79
+   },
+   "commitment": {
+    "value": 0.9813,
+    "weight": 18.75,
+    "points": 18.4
+   }
+  },
+  "completeness": {
+   "factor": 1.0,
+   "coverage": 1.0,
+   "parts": {
+    "syllables": 1.0,
+    "duration": 1.0,
+    "voiced": 1.0
+   },
+   "expected_syllables": 28,
+   "heard_syllables": 25,
+   "min_span_s": 5.6,
+   "heard_span_s": 6.7,
+   "words_source": null,
+   "message": null
+  },
+  "raw_total": 56.8
  }
 ]

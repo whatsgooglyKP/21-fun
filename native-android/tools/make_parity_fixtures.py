@@ -28,6 +28,9 @@ cases = [
     ("calm", dict(seconds=12.0, f0=110.0, syll_rate=3.0, pauses=(3.0, 7.0), seed=1, vibrato=0.05), "morgan-freeman"),
     ("fast", dict(seconds=15.0, f0=180.0, syll_rate=5.0, pauses=(6.0,), seed=2, vibrato=0.15), "jack-nicholson"),
     ("wide", dict(seconds=18.0, f0=140.0, syll_rate=4.0, pauses=(2.5, 8.0, 13.0), seed=3, vibrato=0.25), "guy-fieri"),
+    ("short", dict(seconds=3.5, f0=120.0, syll_rate=4.0, pauses=(), seed=4, vibrato=0.1), "morgan-freeman"),
+    ("part", dict(seconds=8.0, f0=120.0, syll_rate=4.0, pauses=(), seed=4, vibrato=0.1), "morgan-freeman"),
+    ("mid", dict(seconds=7.0, f0=130.0, syll_rate=4.0, pauses=(3.0,), seed=5, vibrato=0.1), "jack-nicholson"),
 ]
 expected = []
 for name, kw, cid in cases:
@@ -41,6 +44,7 @@ for name, kw, cid in cases:
                       None, raw.get("style_rubric", {}), raw["delivery_profile"])
     rep = score_take(str(wav), celeb, None, MockProvider(), cfg)
     expected.append({"file": f"{name}.wav", "celeb_id": raw["id"], "features": f.summary(), "total": rep.total,
-                     "breakdown": rep.breakdown, "components": rep.components})
+                     "breakdown": rep.breakdown, "components": rep.components,
+                     "completeness": rep.completeness, "raw_total": rep.raw_total})
 (OUT / "expected.json").write_text(json.dumps(expected, indent=1))
-print(json.dumps([{k: e[k] for k in ("file", "total", "breakdown")} for e in expected], indent=1))
+print(json.dumps([{k: e[k] for k in ("file", "total", "raw_total")} | {"factor": e["completeness"]["factor"]} for e in expected], indent=1))

@@ -16,8 +16,8 @@ and Play Store prep in `play/`.
   "Author, Work, Year" taken from the bank's `phrase.source`). Swipe right or tap Record to record. Swipe left or tap Skip
   to skip.
 - **Recording:** a visual-only 3-2-1 countdown with the full line on screen (nothing is read aloud), a start beep, up to
-  21 s of capture with word-by-word karaoke highlighting (`content/Karaoke.kt` is a port of `app/static/karaoke.js`),
-  then the end buzzer. Reduced motion (system "Remove animations") turns off card tilt and animation.
+  21 s of capture with the line in plain white (no word highlighting), then the end buzzer. Stop, 2.5 s of quiet and the 21 s cap
+  all land on a **Score It?** (green) / **Do-Over** (red) screen: nothing is scored until you tap Score It?, and Do-Over restarts the 3-2-1. Reduced motion (system "Remove animations") turns off card tilt and animation.
 - **Score:** the same profile-mode math as the web app with no transcript (`scoring/`). That means delivery 40,
   style 25 (heuristic) and commitment 15, renormalized to 100 because script accuracy has no transcript on the phone.
   It shows a breakdown for pace, energy, pitch and style. **Parity:** a unit test runs the Kotlin scorer and the Python
@@ -32,7 +32,7 @@ and Play Store prep in `play/`.
 ```bash
 export JAVA_HOME=/workspace/android-tooling/jdk17 ANDROID_HOME=/workspace/android-tooling/sdk
 cd native-android
-./gradlew testDebugUnitTest   # scoring, parity, bank and attribution, karaoke, WAV, plus screenshot renders -> docs/screenshots/
+./gradlew testDebugUnitTest   # scoring, completeness, parity, bank and attribution, WAV, plus screenshot renders -> docs/screenshots/
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk (talks to the local emulator suite)
 TWENTYONEFUN_KEYSTORE_PASSWORD_FILE=/workspace/twilio-voice-hack/android-keys/keystore-password.txt \
   ./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab, signed with the existing 21-fun key

@@ -91,8 +91,8 @@ fun AppRoot(vm: AppViewModel) {
     AppFrame(tab = s.tab, onTab = vm::selectTab, showTabs = s.session == null) {
         val session = s.session
         when {
-            session != null -> RecordScreen(session, vm.karaokeDuration(session.celeb), s.post, s.community,
-                onStop = vm::stopEarly, onClose = vm::closeSession, onRetry = vm::retry, onNext = vm::nextAfterResult,
+            session != null -> RecordScreen(session, s.post, s.community,
+                onStop = vm::stopEarly, onScoreIt = vm::scoreIt, onDoOver = vm::doOver, onClose = vm::closeSession, onRetry = vm::retry, onNext = vm::nextAfterResult,
                 onPlay = vm::playMine, onConsent = vm::setConsent, onPost = vm::post)
             s.tab == Tab.PLAY -> PlayScreen(s.card, s.bankSize, onRecord = { s.card?.let { record(it, null) } }, onSkip = vm::nextCard)
             s.tab == Tab.WEEK -> WeekScreen(s.challenge) { c, w -> record(c, w) }

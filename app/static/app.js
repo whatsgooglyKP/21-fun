@@ -1,14 +1,13 @@
-/* Generate tab + challenge Record: 21-second capture, karaoke line, scoring, consent. */
+/* Generate tab + challenge Record: 21-second capture, plain white line, Score It?/Do-Over review, scoring, consent. */
 (function () {
   const swipe = window.ImpressionSwipe;
-  const karaoke = window.ImpressionKaraoke;
   const silence = window.ImpressionSilence;
   const overlay = document.getElementById("overlay");
-  if (!overlay || !karaoke) return;
+  if (!overlay) return;
 
   const ovTitle = document.getElementById("ov-title");
   const ovCeleb = document.getElementById("ov-celeb");
-  const ovKaraoke = document.getElementById("ov-karaoke");
+  const ovLine = document.getElementById("ov-line");
   const ovAttrib = document.getElementById("ov-attrib");
   const ovBody = document.getElementById("ov-body");
   const ovCount = document.getElementById("ov-count");
@@ -33,8 +32,8 @@
   let sessionGen = 0;
   const MIN_TAKE_S = 2;
   const CAP_S = 21;
-  let rec = { stream: null, recorder: null, chunks: [], timer: null, started: 0, celeb: null, origin: "generator", karaokeAt: 0, karaokeDur: 0,
-    audioCtx: null, analyser: null, levelBuf: null, ambient: [], detector: null };
+  let rec = { stream: null, recorder: null, chunks: [], timer: null, started: 0, celeb: null, origin: "generator", endReason: "",
+    audioCtx: null, analyser: null, levelBuf: null, ambient: [], detector: null, asr: null, heard: "" };
 
   function fillCard(el, c, isShadow) {
     if (!el || !c) return;
@@ -198,37 +197,21 @@
 
   function hideLine() {
     if (ovAttrib) { ovAttrib.hidden = true; ovAttrib.textContent = ""; }
-    if (ovKaraoke) { ovKaraoke.hidden = true; ovKaraoke.innerHTML = ""; }
+    if (ovLine) { ovLine.hidden = true; ovLine.textContent = ""; }
     if (ovCeleb) { ovCeleb.hidden = true; ovCeleb.textContent = ""; }
-    rec.karaokeAt = 0; rec.karaokeDur = 0;
   }
 
-  function showLine(celeb, ticking) {
+  /* The line is plain white text the whole time: no word timing, no highlight. */
+  function showLine(celeb) {
     if (ovCeleb) {
       ovCeleb.hidden = false;
       ovCeleb.textContent = celeb.name;
     }
-    if (ovKaraoke) {
-      ovKaraoke.hidden = false;
-      karaoke.render(ovKaraoke, celeb.phrase);
+    if (ovLine) {
+      ovLine.hidden = false;
+      ovLine.textContent = celeb.phrase;
       showAttrib(celeb);
-      if (ticking) startKaraoke(celeb);
-      else karaoke.reset(ovKaraoke);
     }
-  }
-
-  function startKaraoke(celeb) {
-    const n = ovKaraoke ? ovKaraoke.querySelectorAll(".w").length : karaoke.splitWords(celeb.phrase).length;
-    rec.karaokeAt = Date.now();
-    rec.karaokeDur = karaoke.highlightDuration(n, celeb.rate_sps);
-    karaoke.apply(ovKaraoke, 0);
-  }
-
-  function tickKaraoke() {
-    if (!rec.karaokeAt || !ovKaraoke) return;
-    const n = ovKaraoke.querySelectorAll(".w").length;
-    const elapsed = (Date.now() - rec.karaokeAt) / 1000;
-    karaoke.apply(ovKaraoke, karaoke.currentWordIndex(elapsed, rec.karaokeDur, n));
   }
 
   function showOverlay(title, body, extras) {
@@ -256,13 +239,14 @@
   function bindStopAction() {
     ovActions.innerHTML = '<button type="button" class="btn stop" id="ov-stop">Stop</button>';
     const btn = document.getElementById("ov-stop");
-    if (btn) btn.onclick = stopRecording;
+    if (btn) btn.onclick = function () { stopRecording("stop"); };
   }
 
-  /* End the take now: buzzer, freeze karaoke, stop MediaRecorder, then score what we have. */
-  function stopRecording() {
+  /* End the take now: buzzer, stop MediaRecorder, then show the Score It? / Do-Over screen. Nothing is scored yet.
+     reason: "stop" (Stop button), "silence" (2.5 s quiet) or "max" (21 s cap). */
+  function stopRecording(reason) {
     if (!rec.recorder || rec.recorder.state === "inactive") return;
-    rec.karaokeAt = 0;
+    rec.endReason = reason || "stop";
     if (rec.timer) { clearInterval(rec.timer); rec.timer = null; }
     if (buzzer) { try { buzzer.currentTime = 0; buzzer.play(); } catch (e) {} }
     try { rec.recorder.stop(); } catch (e) {}
@@ -270,7 +254,7 @@
 
   function cancelSession() {
     sessionGen += 1;
-    rec.karaokeAt = 0;
+    stopAsr();
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     if (buzzer) { try { buzzer.pause(); buzzer.currentTime = 0; } catch (e) {} }
     stopMic();
@@ -350,7 +334,7 @@
     showOverlay("Get ready", "", {
       keepLine: true,
       fn: function () {
-        showLine(celeb, false);
+        showLine(celeb);
         ovCount.hidden = false;
         bindRecordActions(celeb, rec.origin);
       }
@@ -388,11 +372,13 @@
     const finished = new Promise(function (resolve) { rec.recorder.onstop = function () { resolve(); }; });
     rec.recorder.start();
     rec.started = Date.now();
+    rec.endReason = "";
+    startAsr();
     showOverlay("You're on", "", {
       keepLine: true,
       recording: true,
       fn: function () {
-        showLine(celeb, true);
+        showLine(celeb);
         ovCount.hidden = true;
         ovTimer.hidden = false; ovMeter.hidden = false; ovSecs.textContent = String(CAP_S);
         ovMeter.querySelector("i").style.width = "0%";
@@ -405,34 +391,109 @@
       const left = Math.max(0, CAP_S - elapsed);
       ovSecs.textContent = String(Math.ceil(left));
       ovMeter.querySelector("i").style.width = Math.min(100, (elapsed / CAP_S) * 100) + "%";
-      tickKaraoke();
       if (rec.detector) {
         const lv = levelNow();
         if (lv != null) {
           const st = rec.detector.observe(lv, 0.1);
           // Subtle cue for the last second of the quiet window.
           if (ovWrap) ovWrap.hidden = !(st === "hold" && rec.detector.silentS >= silence.SILENCE_AFTER_S - silence.CUE_BEFORE_STOP_S);
-          if (st === "stop") { stopRecording(); return; }
+          if (st === "stop") { stopRecording("silence"); return; }
         }
       }
       if (elapsed >= CAP_S) {
         clearInterval(rec.timer); rec.timer = null;
+        rec.endReason = "max";
         if (buzzer) { try { buzzer.currentTime = 0; buzzer.play(); } catch (e) {} }
         if (rec.recorder && rec.recorder.state !== "inactive") rec.recorder.stop();
       }
     }, 100);
     await finished;
     const elapsed = (Date.now() - rec.started) / 1000;
+    const reason = rec.endReason || "stop";
     const chunks = rec.chunks.slice();
     const mimeType = (rec.recorder && rec.recorder.mimeType) || "audio/webm";
     stopMic();
+    await finishAsr();
     if (stale(gen)) return;
     if (elapsed < MIN_TAKE_S) {
       showTooShort(celeb, origin);
       return;
     }
     const blob = new Blob(chunks, { type: mimeType });
-    await upload(celeb, blob, origin, gen);
+    showReview(celeb, origin, blob, elapsed, reason, gen);
+  }
+
+  /* After Stop, silence auto-stop or the 21 s cap, the take is NOT scored automatically. */
+  function showReview(celeb, origin, blob, elapsed, reason, gen) {
+    const why = reason === "silence" ? "We heard you finish."
+              : reason === "max" ? "That's the 21 second limit."
+              : "You stopped the take.";
+    showOverlay("Score it?", why + " (" + Math.round(elapsed) + " s)", {
+      keepLine: true,
+      fn: function () {
+        showLine(celeb);
+        ovActions.innerHTML =
+          '<button type="button" class="btn score" id="ov-score-it">Score It?</button>' +
+          '<button type="button" class="btn redo" id="ov-do-over">Do-Over</button>';
+        document.getElementById("ov-score-it").onclick = function () { upload(celeb, blob, origin, gen); };
+        document.getElementById("ov-do-over").onclick = function () { retrySession(celeb, origin); };
+      }
+    });
+  }
+
+  /* Bonus word check: the browser's Web Speech API, only where it exists (free, no key). Any failure is ignored. */
+  function startAsr() {
+    rec.heard = "";
+    rec.asr = null;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    try {
+      const r = new SR();
+      r.lang = "en-US"; r.continuous = true; r.interimResults = true;
+      const st = { r: r, done: "", live: "", active: true, restarts: 0, ended: null };
+      r.onresult = function (ev) {
+        let live = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const t = ev.results[i][0] ? ev.results[i][0].transcript : "";
+          if (ev.results[i].isFinal) st.done += " " + t; else live += " " + t;
+        }
+        st.live = live;
+      };
+      r.onerror = function () { /* not-allowed, no-speech, network...: just no bonus signal */ };
+      r.onend = function () {
+        if (st.active && st.restarts < 6) { st.restarts += 1; try { r.start(); return; } catch (e) {} }
+        if (st.ended) st.ended();
+      };
+      rec.asr = st;
+      r.start();
+    } catch (e) { rec.asr = null; }
+  }
+
+  function stopAsr() {
+    const st = rec.asr;
+    if (!st) return;
+    st.active = false;
+    try { st.r.abort(); } catch (e) {}
+    rec.asr = null;
+  }
+
+  /* Stop listening, wait briefly for the last result, keep the text for upload. */
+  function finishAsr() {
+    const st = rec.asr;
+    if (!st) { rec.heard = ""; return Promise.resolve(); }
+    return new Promise(function (resolve) {
+      let settled = false;
+      function done() {
+        if (settled) return; settled = true;
+        rec.heard = (st.done + " " + st.live).replace(/\s+/g, " ").trim();
+        rec.asr = null;
+        resolve();
+      }
+      st.active = false;
+      st.ended = done;
+      try { st.r.stop(); } catch (e) { done(); }
+      setTimeout(done, 700);
+    });
   }
 
   async function upload(celeb, blob, origin, gen) {
@@ -441,6 +502,7 @@
     fd.append("celebrity_id", celeb.id);
     fd.append("origin", origin === "weekly" ? "weekly" : "generator");
     fd.append("audio", blob, "take.webm");
+    if (rec.heard && rec.heard.split(" ").length >= 2) fd.append("heard", rec.heard);
     let data;
     try {
       const r = await fetch("/api/take", { method: "POST", body: fd });
@@ -469,9 +531,15 @@
     showOverlay("The judges have spoken", data.verdict || "");
     showAttrib(rec.celeb);
     ovScore.hidden = false;
+    const cp = s.completeness || null;
+    const cf = cp ? Number(cp.factor) : null;
     ovScore.innerHTML = "<strong>" + Math.round(s.total || 0) + "</strong> / 100"
       + "<div class='bd'>pace " + (b.pace ?? "–") + " · energy " + (b.energy ?? "–")
-      + " · pitch " + (b.pitch ?? "–") + " · style " + (b.style_match ?? "–") + "</div>";
+      + " · pitch " + (b.pitch ?? "–") + " · style " + (b.style_match ?? "–")
+      + (cp ? " · completeness ×" + cf.toFixed(2) : "") + "</div>"
+      + (cp && cp.message ? "<div class='ov-warn'></div>" : "");
+    const warn = ovScore.querySelector(".ov-warn");
+    if (warn && cp) warn.textContent = cp.message;
     ovBody.textContent = data.verdict || "";
     ovActions.innerHTML =
       '<button type="button" class="btn record" id="ov-yes">Post it</button>' +

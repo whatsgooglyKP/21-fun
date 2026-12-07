@@ -153,19 +153,24 @@ def test_head_on_root_and_health(env):
     assert c.get("/health").json()["ok"]
 
 
-def test_record_overlay_keeps_karaoke_line(env):
+def test_record_overlay_shows_plain_white_line_with_no_karaoke(env):
     c, *_ = env
     for path in ("/", "/challenge"):
         html = c.get(path).text
-        assert 'id="ov-karaoke"' in html
+        assert 'id="ov-line"' in html and 'class="line-text"' in html
         assert 'id="ov-celeb"' in html
-        assert "/static/karaoke.js" in html
-        assert 'class="karaoke"' in html
+        assert "karaoke" not in html.lower()
     css = c.get("/static/style.css").text
-    assert ".karaoke" in css
+    assert ".line-text" in css and "karaoke" not in css
+    assert "color:#fff" in css.split(".line-text{")[1].split("}")[0]
     assert "prefers-reduced-motion" in css
     js = c.get("/static/app.js").text
-    assert "showLine" in js and "startKaraoke" in js
+    assert "showLine" in js
+    # no timing / highlight code left
+    for gone in ("karaoke", "Karaoke", "highlightDuration", "currentWordIndex", "tickKaraoke", "w now", "wordClass"):
+        assert gone not in js, gone
+    assert c.get("/static/karaoke.js").status_code == 404
+    assert "/static/karaoke.js" not in c.get("/sw.js").text
     assert "ov-retry" in js and "ov-skip" in js
 
 
@@ -201,19 +206,48 @@ def test_stop_button_ends_recording_early(env):
     assert "var(--brand)" in css.split(".btn.stop")[1][:200]
     assert "min-height:56px" in css
     assert "overlay.recording" in css
-    # Tapping Stop plays the buzzer, freezes karaoke, and stops MediaRecorder
-    assert "rec.karaokeAt = 0" in js
+    # Tapping Stop plays the buzzer and stops MediaRecorder; it does not upload or score by itself
     assert "rec.recorder.stop()" in js
-    # Early stop scores what was captured unless it's under 2 seconds
     stop_fn = js.split("function stopRecording")[1].split("function cancelSession")[0]
     assert "buzzer.play()" in stop_fn
+    assert "upload(" not in stop_fn and "/api/take" not in stop_fn
     assert "elapsed < MIN_TAKE_S" in js
+
+
+def test_stop_silence_and_cap_land_on_score_it_do_over_screen(env):
+    c, *_ = env
+    js = c.get("/static/app.js").text
+    css = c.get("/static/style.css").text
+    capture = js.split("async function capture")[1].split("async function upload")[0]
+    # every way a take ends (Stop, 2.5 s silence, 21 s cap) goes through showReview, never straight to upload
+    assert 'stopRecording("silence")' in capture and 'rec.endReason = "max"' in capture
+    assert "showReview(celeb, origin, blob" in capture
+    assert "await upload(" not in capture
+    review = js.split("function showReview")[1].split("function startAsr")[0]
+    assert "Score It?" in review and "Do-Over" in review
+    assert 'id="ov-score-it"' in review and 'id="ov-do-over"' in review
+    assert "upload(celeb, blob, origin, gen)" in review          # Score It? submits the take
+    assert "retrySession(celeb, origin)" in review               # Do-Over restarts the 3-2-1 for the same phrase
+    retry = js.split("function retrySession")[1].split("function stopMic")[0]
+    assert "runSession(celeb, origin)" in retry
+    # green + red buttons
+    assert ".btn.score{background:#16a34a" in css
+    assert ".btn.redo{background:var(--brand)" in css
+    # completeness shows in the score breakdown
+    assert "completeness ×" in js and "cp.message" in js
+
+
+def test_web_speech_is_optional_and_only_adds_a_heard_field(env):
+    c, *_ = env
+    js = c.get("/static/app.js").text
+    assert "SpeechRecognition" in js and "if (!SR) return;" in js
+    assert 'fd.append("heard"' in js
 
 
 def test_service_worker_cache_version_bumped(env):
     c, *_ = env
     sw = c.get("/sw.js").text
-    assert 'const VERSION = "v6"' in sw
+    assert 'const VERSION = "v7"' in sw
 
 
 def test_server_accepts_short_early_stop_and_rejects_tiny_takes(env, tmp_path):
@@ -250,3 +284,18 @@ def test_silence_auto_stop_is_wired(env):
     assert "MIN_SPEECH_S = 0.5" in sil
     css = c.get("/static/style.css").text
     assert ".wrap-up" in css and ".wrap-ring" in css
+
+
+def test_api_take_reports_completeness_and_accepts_heard(env, tmp_path):
+    c, hl, _, _ = env
+    short = speechlike(tmp_path / "short.wav", seconds=3.5, f0=110, syll_rate=4.0, pauses=())
+    r = post_take_file(c, short, "morgan-freeman")
+    body = r.json()
+    comp = body["score"]["completeness"]
+    assert comp["factor"] < 0.25 and "didn't finish the line" in comp["message"]
+    assert "didn't finish the line" in body["verdict"]
+    full = speechlike(tmp_path / "full.wav", seconds=16, f0=110, syll_rate=4.0, pauses=(5.0,))
+    with open(full, "rb") as f:
+        r = c.post("/api/take", data={"celebrity_id": "jack-nicholson", "origin": "weekly", "heard": "and so my fellow"},
+                   files={"audio": ("take.wav", f, "audio/wav")})
+    assert r.status_code == 200 and r.json()["ok"]       # the optional field is accepted

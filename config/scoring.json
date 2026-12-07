@@ -34,5 +34,17 @@
     "per_ip_per_take": 5,
     "per_ip_per_hour": 60,
     "reports_to_auto_hide": 3
+  },
+  "difficulty": {
+    "exponent": 1.25
+  },
+  "completeness": {
+    "full_at": 0.9,
+    "zero_at": 0.55,
+    "power": 2.0,
+    "full_ratio": 0.8,
+    "brisk_factor": 1.25,
+    "min_voiced_share": 0.6,
+    "asr_full_recall": 0.85
   }
 }

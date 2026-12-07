@@ -40,10 +40,12 @@ def verdict_line(score: dict, take_id: str, celeb: Celebrity, cfg: dict) -> str:
     s = score.get("script")
     words = f" You hit {s['matched']} of {s['phrase_words']} words." if s else ""
     ref = ", measured against the reference" if score["mode"] == "reference" else ""
+    comp = score.get("completeness") or {}
+    cut = f" {comp['message']}" if comp.get("message") else ""
     return (
         f"The judges have spoken! Your {celeb.name} scored {round(score['total'])} out of 100{ref}. "
         f"Pace {b['pace']:.0f}, energy {b['energy']:.0f}, pitch {b['pitch']:.0f}, style {b['style_match']:.0f}, out of ten."
-        f"{words} {reaction(score, take_id, celeb, cfg)}"
+        f"{words}{cut} {reaction(score, take_id, celeb, cfg)}"
     )
 
 

@@ -18,9 +18,53 @@ class ScoringTest {
     private val profile = DeliveryProfile(listOf(3.0, 4.0), listOf(2.0, 5.0), listOf(0.1, 0.3), listOf(6.0, 12.0))
 
     @Test fun rangeScoreInsideIsOneAndDecaysOutside() {
-        assertEquals(1.0, Scoring.rangeScore(3.5, 3.0, 4.0), 1e-9)
-        assertEquals(exp(-2.5 * 0.5), Scoring.rangeScore(1.5, 3.0, 4.0), 1e-9)
-        assertEquals(exp(-2.5 * 0.25), Scoring.rangeScore(5.0, 3.0, 4.0), 1e-9)
+        assertEquals(1.0, Scoring.rangeScore(3.5, 3.0, 4.0), 1e-9)          // middle of the range
+        assertEquals(0.75, Scoring.rangeScore(3.0, 3.0, 4.0), 1e-9)         // edge of the range
+        assertEquals(0.75 * exp(-4.0 * 0.5), Scoring.rangeScore(1.5, 3.0, 4.0), 1e-9)
+        assertEquals(0.75 * exp(-4.0 * 0.25), Scoring.rangeScore(5.0, 3.0, 4.0), 1e-9)
+    }
+
+    @Test fun syllableEstimateMatchesWeb() {
+        assertEquals(0, Scoring.estimateSyllables(""))
+        assertEquals(7, Scoring.estimateSyllables("Twinkle, twinkle, little star"))
+        assertEquals(3, Scoring.estimateSyllables("fear itself"))
+        assertEquals(10, Scoring.estimateSyllables("ask not what your country can do for you"))
+        assertEquals(5, Scoring.estimateSyllables("one small step\u2014for man"))
+    }
+
+    @Test fun completenessFactorCurveIsSteep() {
+        val cc = ScoringConfig.DEFAULT.completeness
+        assertEquals(1.0, Scoring.completenessFactor(0.95, cc), 0.0)
+        assertEquals(1.0, Scoring.completenessFactor(0.9, cc), 0.0)
+        assertEquals(0.0, Scoring.completenessFactor(0.55, cc), 0.0)
+        assertTrue(Scoring.completenessFactor(0.6, cc) < 0.05)
+        assertTrue(Scoring.completenessFactor(0.75, cc) in 0.2..0.5)
+    }
+
+    @Test fun configCarriesDifficultyAndCompleteness() {
+        val cfg = ScoringConfig.fromJson(File(TestData.webRoot, "config/scoring.json").readText())
+        assertEquals(ScoringConfig.DEFAULT.difficultyExponent, cfg.difficultyExponent, 0.0)
+        assertEquals(ScoringConfig.DEFAULT.completeness, cfg.completeness)
+        assertTrue(cfg.difficultyExponent > 1.0)
+    }
+
+    @Test fun shortTakeOfALongLineGetsHeavyPenaltyAndMessage() {
+        val line = "Four score and seven years ago our fathers brought forth on this continent a new nation conceived in liberty"
+        val short = Scoring.score(FeatureExtractor.extract(tone(180.0, 3.0)), line, profile)
+        assertTrue(short.completeness.factor < 0.25)
+        assertTrue(short.completeness.message!!.contains("didn't finish the line"))
+        assertTrue(short.notes.any { it.contains("finish the line") })
+        assertEquals(short.rawTotal * short.completeness.factor, short.total, 0.11)
+        val oneWord = Scoring.score(FeatureExtractor.extract(tone(180.0, 3.0)), "go", profile)   // a tone is one syllable
+        assertEquals(1.0, oneWord.completeness.factor, 0.0)
+        assertTrue(oneWord.total > short.total)
+    }
+
+    @Test fun difficultyCurveLowersMiddlingScores() {
+        val f = FeatureExtractor.extract(tone(220.0, 6.0))
+        val tough = Scoring.score(f, "one two three four five six", profile, ScoringConfig.DEFAULT)
+        val easy = Scoring.score(f, "one two three four five six", profile, ScoringConfig.DEFAULT.copy(difficultyExponent = 1.0))
+        assertTrue(tough.rawTotal < easy.rawTotal)
     }
 
     @Test fun weightsMatchWebConfigWithScriptDropped() {
@@ -32,7 +76,8 @@ class ScoringTest {
         assertEquals(50.0, r.components.getValue("delivery_profile").weight, 0.01)
         assertEquals(31.25, r.components.getValue("style").weight, 0.01)
         assertEquals(18.75, r.components.getValue("commitment").weight, 0.01)
-        assertEquals(r.components.values.sumOf { it.points }, r.total, 0.2)
+        assertEquals(r.components.values.sumOf { it.points }, r.rawTotal, 0.2)
+        assertEquals(r.rawTotal * r.completeness.factor, r.total, 0.11)
     }
 
     @Test fun silenceScoresLowWithNote() {

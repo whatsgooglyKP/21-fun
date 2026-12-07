@@ -9,7 +9,7 @@
   <h3>{{ t.display_name }} <small>as {{ names.get(t.celebrity_id, t.celebrity_name or t.celebrity_id) }}</small></h3>
   <audio controls preload="none" src="/media/{{ t.id }}.wav"></audio>
   <p class="score">AI score <strong>{{ t.ai_score|round|int }}</strong>/100
-  {% if t.score %}<span class="bd">pace {{ t.score.breakdown.pace }} · energy {{ t.score.breakdown.energy }} · pitch {{ t.score.breakdown.pitch }} · style {{ t.score.breakdown.style_match }}</span>{% endif %}</p>
+  {% if t.score %}<span class="bd">{% if t.score.completeness %}complete ×{{ "%.2f"|format(t.score.completeness.factor) }} · {% endif %}pace {{ t.score.breakdown.pace }} · energy {{ t.score.breakdown.energy }} · pitch {{ t.score.breakdown.pitch }} · style {{ t.score.breakdown.style_match }}</span>{% endif %}</p>
   <p class="votes"><span class="vc">{{ t.votes }}</span> votes{% if t.votes %}, avg <span class="va">{{ '%.1f'|format(t.avg_rating) }}</span>/5{% endif %}</p>
   <form class="vote" data-take="{{ t.id }}">{% for r in range(1,6) %}<button type="button" data-r="{{ r }}" aria-label="{{ r }} stars">{{ '★' * r }}</button>{% endfor %}</form>
   <button class="report" data-take="{{ t.id }}" type="button">Report</button>

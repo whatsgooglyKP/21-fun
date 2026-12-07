@@ -16,6 +16,7 @@ object Brand {
     val Fg = Color(0xFFF4F1FF)
     val Muted = Color(0xFFA59FC4)
     val Mint = Color(0xFF3EE0A0)
+    val ScoreGreen = Color(0xFF16A34A)
 }
 
 /** True when the system "Remove animations" setting is on (animator scale 0). */

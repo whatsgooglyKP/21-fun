@@ -16,7 +16,6 @@ import com.whatsgooglykp.twentyonefun.app.content.Celebrity
 import com.whatsgooglykp.twentyonefun.app.content.Challenge
 import com.whatsgooglykp.twentyonefun.app.content.ContentJson
 import com.whatsgooglykp.twentyonefun.app.content.ContentRepo
-import com.whatsgooglykp.twentyonefun.app.content.Karaoke
 import com.whatsgooglykp.twentyonefun.app.scoring.FeatureExtractor
 import com.whatsgooglykp.twentyonefun.app.scoring.ScoreReport
 import com.whatsgooglykp.twentyonefun.app.scoring.Scoring
@@ -33,9 +32,13 @@ import java.time.LocalDate
 
 enum class Tab { PLAY, WEEK, FEED }
 
+enum class EndReason { STOP, SILENCE, MAX }
+
 sealed interface RecordPhase {
     data class Countdown(val n: Int) : RecordPhase
     data class Recording(val elapsedS: Double, val level: Float, val wrappingUp: Boolean = false) : RecordPhase
+    /** The take has ended (Stop, 2.5 s of quiet, or the 21 s cap). Nothing is scored until the player taps Score It?. */
+    class Review(val pcm: ShortArray, val durationS: Double, val reason: EndReason) : RecordPhase
     data object Analyzing : RecordPhase
     data class Result(val report: ScoreReport, val file: File, val durationS: Double) : RecordPhase
     data object TooShort : RecordPhase
@@ -77,6 +80,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var bank: List<Celebrity> = emptyList()
     private var cfg: ScoringConfig = ScoringConfig.DEFAULT
     private var recordJob: Job? = null
+    @Volatile private var endReason = EndReason.MAX
     private val community: Community = FirebaseCommunity.create(app)
 
     init {
@@ -115,9 +119,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(card = c) }
     }
 
-    /** Visual-only 3-2-1 (the line is never read aloud), start beep, 21 s capture, buzzer, score. */
+    /** Visual-only 3-2-1 (the line is never read aloud), start beep, 21 s capture, buzzer, then the Score It? / Do-Over screen. */
     fun startRecording(celeb: Celebrity, weekId: String?) {
         recordJob?.cancel()
+        endReason = EndReason.MAX
         _state.update { it.copy(session = RecordSession(celeb, weekId, RecordPhase.Countdown(3)), post = PostState()) }
         recordJob = viewModelScope.launch {
             val ambient = try {
@@ -138,7 +143,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val pcm = try {
                 recorder.record(MAX_TAKE_SECONDS) { peak, t, rms ->
                     val st = det.observe(rms, 0.05)
-                    if (st == SilenceDetector.State.STOP) recorder.requestStop()
+                    if (st == SilenceDetector.State.STOP) { endReason = EndReason.SILENCE; recorder.requestStop() }
                     setPhase(RecordPhase.Recording(t, peak, wrappingUp = det.showCue()))
                 }
             } catch (e: Exception) {
@@ -150,12 +155,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 setPhase(RecordPhase.TooShort)
                 return@launch
             }
+            setPhase(RecordPhase.Review(pcm, capturedS, endReason))
+        }
+    }
+
+    /** Score It?: scores the take that is waiting on the review screen. */
+    fun scoreIt() {
+        val s = _state.value.session ?: return
+        val review = s.phase as? RecordPhase.Review ?: return
+        recordJob?.cancel()
+        recordJob = viewModelScope.launch {
             setPhase(RecordPhase.Analyzing)
             val ctx = getApplication<Application>()
             val (report, file, durationS) = withContext(Dispatchers.Default) {
-                val trimmed = FeatureExtractor.trimTrailingSilence(pcm)
+                val trimmed = FeatureExtractor.trimTrailingSilence(review.pcm)
                 val r = Scoring.score(FeatureExtractor.extract(FeatureExtractor.pcm16ToFloat(trimmed), cfg.maxTakeSeconds + 0.5),
-                    celeb.phrase.text, celeb.deliveryProfile, cfg)
+                    s.celeb.phrase.text, s.celeb.deliveryProfile, cfg)
                 val f = File(ctx.cacheDir, "take-latest.wav").also { Wav.write(it, trimmed) }
                 Triple(r, f, trimmed.size / 16000.0)
             }
@@ -163,7 +178,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun stopEarly() = recorder.requestStop()
+    /** Do-Over: throw the take away and restart the 3-2-1 for the same line. */
+    fun doOver() = retry()
+
+    fun stopEarly() { endReason = EndReason.STOP; recorder.requestStop() }
 
     fun closeSession() {
         recordJob?.cancel(); recorder.requestStop(); sounds.stop()
@@ -220,9 +238,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }.onFailure { e -> _state.update { it.copy(toast = "Can't play (${e.message ?: "error"})") } }
         }
     }
-
-    fun karaokeDuration(celeb: Celebrity): Double =
-        Karaoke.highlightDuration(Karaoke.splitWords(celeb.phrase.text).size, celeb.deliveryProfile.rateSps)
 
     private fun setPhase(p: RecordPhase) = _state.update { st -> st.copy(session = st.session?.copy(phase = p)) }
 

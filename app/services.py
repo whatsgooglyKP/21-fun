@@ -52,7 +52,7 @@ class Hotline:
         self.db.update_take(tid, origin=origin, celebrity_name=celebrity_name)
         return tid
 
-    def score_upload(self, take_id: str, upload_path: Path) -> Optional[dict]:
+    def score_upload(self, take_id: str, upload_path: Path, heard: Optional[str] = None) -> Optional[dict]:
         take = self.db.get_take(take_id)
         if not take or take["status"] not in ("recording", "failed"):
             return None
@@ -78,7 +78,7 @@ class Hotline:
             ref = self._ref_features(celeb) if celeb.has_reference else None
             ch = self.challenge_for_week(take["week_id"]) or self.challenge()
             cfg = load_scoring_config(self.s.scoring_config, ch.scoring_overrides)
-            report = score_take(str(wav), celeb, transcript, self.llm, cfg, ref_features=ref)
+            report = score_take(str(wav), celeb, transcript, self.llm, cfg, ref_features=ref, browser_transcript=heard)
             if self.db.get_take(take_id)["status"] == "private":
                 self._delete_audio(take_id)
                 return None

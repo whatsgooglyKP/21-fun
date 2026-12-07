@@ -41,6 +41,12 @@ class ScoringParityTest {
             assertEquals("$name pitch_med", e("pitch_median_hz"), f.pitchMedianHz, 0.5)
             val r = Scoring.score(f, celeb.phrase.text, celeb.deliveryProfile, cfg)
             assertEquals("$name total", o["total"]!!.jsonPrimitive.double, r.total, 0.25)
+            assertEquals("$name raw total", o["raw_total"]!!.jsonPrimitive.double, r.rawTotal, 0.25)
+            val comp = o["completeness"]!!.jsonObject
+            assertEquals("$name completeness factor", comp["factor"]!!.jsonPrimitive.double, r.completeness.factor, 0.002)
+            assertEquals("$name coverage", comp["coverage"]!!.jsonPrimitive.double, r.completeness.coverage, 0.002)
+            assertEquals("$name expected syllables", comp["expected_syllables"]!!.jsonPrimitive.int, r.completeness.expectedSyllables)
+            assertEquals("$name has message", comp["message"] !is kotlinx.serialization.json.JsonNull, r.completeness.message != null)
             val bd = o["breakdown"]!!.jsonObject
             for (k in listOf("pace", "energy", "pitch", "style_match")) {
                 assertEquals("$name $k", bd[k]!!.jsonPrimitive.double, r.breakdown[k]!!, 0.15)

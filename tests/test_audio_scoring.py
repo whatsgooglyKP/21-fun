@@ -170,3 +170,89 @@ def test_trim_trailing_silence_keeps_speech_and_drops_the_tail(tmp_path):
     trim_wav_trailing_silence(padded)
     on_disk = load_audio(padded)
     assert on_disk.shape[0] == trimmed.shape[0]
+
+
+# --- completeness: the whole line has to be read -------------------------------------------------------
+def test_estimate_syllables():
+    from app.scoring import estimate_syllables
+    assert estimate_syllables("") == 0
+    assert estimate_syllables("Twinkle, twinkle, little star") == 7   # twin-kle twin-kle lit-tle star
+    assert estimate_syllables("fear itself") == 3
+    assert estimate_syllables("ask not what your country can do for you") == 10
+    assert estimate_syllables("one small step—for man") == 5          # em dash splits words
+
+
+def test_completeness_factor_curve():
+    from app.scoring import DEFAULT_COMPLETENESS as cc, completeness_factor as cf
+    assert cf(1.0, cc) == 1.0 and cf(0.9, cc) == 1.0
+    assert cf(0.55, cc) == 0.0 and cf(0.2, cc) == 0.0
+    assert cf(0.6, cc) < 0.05                      # near zero around 60% coverage
+    assert 0.2 < cf(0.75, cc) < 0.5                # steep in the middle
+    xs = [cf(v / 100, cc) for v in range(40, 101)]
+    assert xs == sorted(xs)
+
+
+def test_config_has_completeness_and_difficulty():
+    assert CFG["difficulty"]["exponent"] > 1.0
+    assert CFG["completeness"]["zero_at"] < CFG["completeness"]["full_at"]
+
+
+def test_short_take_gets_heavy_penalty_on_every_weekly_line(tmp_path, week1):
+    full = speechlike(tmp_path / "full.wav", seconds=14, f0=120, syll_rate=4.0, pauses=(5.0,))
+    short = speechlike(tmp_path / "short.wav", seconds=3.5, f0=120, syll_rate=4.0, pauses=())
+    for c in week1.celebrities:                       # all three featured challenge lines
+        a = score_take(str(full), c, None, MockProvider(), CFG)
+        b = score_take(str(short), c, None, MockProvider(), CFG)
+        assert a.completeness["factor"] == 1.0 and a.completeness["message"] is None, c.id
+        assert b.completeness["factor"] < 0.25, (c.id, b.completeness)
+        assert "didn't finish the line" in b.completeness["message"]
+        assert any("finish the line" in n for n in b.notes)
+        assert b.total < a.total * 0.4
+        # points are shown before the cut; the total is points x factor
+        assert b.total == pytest.approx(b.raw_total * b.completeness["factor"], abs=0.11)
+
+
+def test_completeness_uses_reference_span_in_reference_mode(tmp_path, week1):
+    c = week1.celebrities[0]
+    ref = extract(speechlike(tmp_path / "r.wav", seconds=14, f0=110, syll_rate=4.0, seed=2))
+    short = speechlike(tmp_path / "t.wav", seconds=5.0, f0=120, syll_rate=4.0, pauses=(), seed=1)
+    r = score_take(str(short), c, None, MockProvider(), CFG, ref_features=ref)
+    assert r.mode == "reference" and r.completeness["factor"] < 0.5
+
+
+def test_difficulty_curve_lowers_scores(tmp_path, week1):
+    c = week1.celebrities[2]
+    wav = str(speechlike(tmp_path / "t.wav", seconds=14, f0=120, syll_rate=4.0, pauses=(5.0,)))
+    easy = load_scoring_config(ROOT / "config" / "scoring.json", {"difficulty": {"exponent": 1.0}})
+    assert score_take(wav, c, None, MockProvider(), CFG).total < score_take(wav, c, None, MockProvider(), easy).total
+
+
+def test_tougher_range_score_edges_not_perfect():
+    assert range_score(3, 2, 4) == 1.0                 # middle of the range
+    assert range_score(2, 2, 4) == pytest.approx(0.75)  # edge of the range
+    assert range_score(1.5, 2, 4) < 0.75 * 0.6
+
+
+def test_transcript_recall_lowers_completeness(tmp_path, week1):
+    c = week1.celebrities[0]
+    wav = str(speechlike(tmp_path / "t.wav", seconds=14, f0=120, syll_rate=4.0, pauses=(5.0,)))
+    words = c.phrase.split()
+    full = score_take(wav, c, c.phrase, MockProvider(), CFG)
+    half = score_take(wav, c, " ".join(words[: len(words) // 2]), MockProvider(), CFG)
+    assert full.completeness["factor"] == 1.0
+    assert half.completeness["factor"] < 0.3 and half.completeness["words_source"] == "server"
+    assert half.total < full.total * 0.4
+
+
+def test_browser_transcript_can_only_lower_the_score(tmp_path, week1):
+    c = week1.celebrities[0]
+    wav = str(speechlike(tmp_path / "t.wav", seconds=14, f0=120, syll_rate=4.0, pauses=(5.0,)))
+    base = score_take(wav, c, None, MockProvider(), CFG)
+    full = score_take(wav, c, None, MockProvider(), CFG, browser_transcript=c.phrase)
+    half = score_take(wav, c, None, MockProvider(), CFG, browser_transcript=" ".join(c.phrase.split()[:8]))
+    assert full.total == base.total                      # a perfect "heard" text adds nothing
+    assert half.total < base.total * 0.5
+    assert half.completeness["words_source"] == "browser"
+    assert "script_accuracy" not in half.components      # client text never earns script points
+    one = score_take(wav, c, None, MockProvider(), CFG, browser_transcript="hmm")
+    assert one.total == base.total                       # <2 words: recognizer probably failed, ignored

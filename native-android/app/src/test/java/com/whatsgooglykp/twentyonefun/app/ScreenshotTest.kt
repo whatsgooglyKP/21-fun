@@ -8,7 +8,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.whatsgooglykp.twentyonefun.app.community.CommunityStatus
 import com.whatsgooglykp.twentyonefun.app.community.TakeDoc
 import com.whatsgooglykp.twentyonefun.app.content.ContentJson
-import com.whatsgooglykp.twentyonefun.app.content.Karaoke
 import com.whatsgooglykp.twentyonefun.app.scoring.AudioFeatures
 import com.whatsgooglykp.twentyonefun.app.scoring.Scoring
 import com.whatsgooglykp.twentyonefun.app.ui.FeedScreen
@@ -54,21 +53,25 @@ class ScreenshotTest {
     @Test fun play() = shoot("01-play") { PlayScreen(nicholson, 1000, {}, {}) }
 
     @Test fun countdown() = shoot("02-countdown", tabs = false) {
-        RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Countdown(2)), 8.0, PostState(), CommunityStatus.Ready,
-            {}, {}, {}, {}, {}, {}, {})
+        RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Countdown(2)), PostState(), CommunityStatus.Ready,
+            {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 
-    @Test fun karaoke() = shoot("03-karaoke", tabs = false) {
-        val dur = Karaoke.highlightDuration(Karaoke.splitWords(freeman.phrase.text).size, freeman.deliveryProfile.rateSps)
-        RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Recording(dur * 0.45, 0.55f)), dur, PostState(),
-            CommunityStatus.Ready, {}, {}, {}, {}, {}, {}, {})
+    @Test fun recording() = shoot("03-recording", tabs = false) {
+        RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Recording(7.4, 0.55f)), PostState(),
+            CommunityStatus.Ready, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    }
+
+    @Test fun review() = shoot("03b-score-it-do-over", tabs = false) {
+        RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Review(ShortArray(16000 * 9), 9.0, EndReason.STOP)), PostState(),
+            CommunityStatus.Ready, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 
     @Test fun result() = shoot("04-score", tabs = false) {
         val f = AudioFeatures(21.0, 14.2, 18.5, 0.68, -24.0, 9.8, 118.0, 3.1, 0.8, 52, 2.8, 4, 0.18, 0.0)
         val rep = Scoring.score(f, freeman.phrase.text, freeman.deliveryProfile)
-        RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Result(rep, File("x.wav"), 21.0)), 8.0,
-            PostState(consent = true), CommunityStatus.Ready, {}, {}, {}, {}, {}, {}, {})
+        RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Result(rep, File("x.wav"), 21.0)),
+            PostState(consent = true), CommunityStatus.Ready, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 
     @Test fun weekly() = shoot("05-this-week", Tab.WEEK) { WeekScreen(week) { _, _ -> } }

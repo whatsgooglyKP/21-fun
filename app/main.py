@@ -120,7 +120,7 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
 
     @app.post("/api/take")
     async def api_take(request: Request, celebrity_id: str = Form(...), origin: str = Form("generator"),
-                       audio: UploadFile = File(...)):
+                       heard: str = Form(""), audio: UploadFile = File(...)):
         celeb = hl.find_celebrity(celebrity_id)
         if not celeb:
             raise HTTPException(404, "unknown celebrity")
@@ -133,7 +133,7 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
                             celebrity_name=celeb.name)
         raw = Path(tempfile.mkdtemp(dir=hl.s.recordings_dir)) / f"upload{suffix}"
         raw.write_bytes(await audio.read())
-        score = hl.score_upload(tid, raw)
+        score = hl.score_upload(tid, raw, heard=(heard or "").strip()[:2000] or None)
         raw.unlink(missing_ok=True)
         raw.parent.rmdir() if raw.parent.exists() else None
         t = hl.db.get_take(tid)

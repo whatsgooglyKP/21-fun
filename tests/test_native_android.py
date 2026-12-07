@@ -51,3 +51,20 @@ def test_native_app_id_does_not_collide_with_twa():
     gradle = (NATIVE / "app/build.gradle.kts").read_text()
     assert 'applicationId = "com.whatsgooglykp.twentyonefun.app"' in gradle
     assert "minSdk = 26" in gradle
+
+
+def test_native_app_has_score_it_do_over_and_no_karaoke():
+    kt = ROOT / "native-android/app/src/main/java/com/whatsgooglykp/twentyonefun/app"
+    assert not (kt / "content/Karaoke.kt").exists()
+    src = "\n".join(p.read_text() for p in kt.rglob("*.kt"))
+    assert "Karaoke" not in src and "karaoke" not in src
+    screens = (kt / "ui/Screens.kt").read_text()
+    assert '"Score It?"' in screens and '"Do-Over"' in screens
+    assert "ScoreGreen" in screens and "containerColor = Brand.Red" in screens
+    vm = (kt / "AppViewModel.kt").read_text()
+    # Stop / silence / cap all end in Review; only scoreIt() scores
+    assert "RecordPhase.Review(pcm, capturedS, endReason)" in vm
+    record = vm.split("fun startRecording")[1].split("fun scoreIt")[0]
+    assert "Scoring.score" not in record
+    assert "Scoring.score" in vm.split("fun scoreIt")[1].split("fun doOver")[0]
+    assert 'versionName = "0.1.2"' in (ROOT / "native-android/app/build.gradle.kts").read_text()

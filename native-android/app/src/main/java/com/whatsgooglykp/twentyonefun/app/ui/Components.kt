@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.whatsgooglykp.twentyonefun.app.content.Attribution
-import com.whatsgooglykp.twentyonefun.app.content.Karaoke
 
 const val DISCLAIMER = "Parody. Not affiliated with or endorsed by anyone named."
 
@@ -75,22 +74,12 @@ fun AttributionText(a: Attribution, center: Boolean = false, modifier: Modifier 
     }
 }
 
-/** The whole quote, with words lit up up to [currentIdx] (-1 = none yet, e.g. during the countdown). */
+/** The whole quote in plain white. No word timing and no highlighting, before or during the take. */
 @Composable
-fun KaraokeText(phrase: String, currentIdx: Int, fontSize: TextUnit = 26.sp, modifier: Modifier = Modifier) {
-    val words = Karaoke.splitWords(phrase)
+fun LineText(phrase: String, fontSize: TextUnit = 26.sp, modifier: Modifier = Modifier) {
     Text(
-        buildAnnotatedString {
-            words.forEachIndexed { i, w ->
-                when (Karaoke.wordState(i, currentIdx, words.size)) {
-                    Karaoke.WordState.DONE -> withStyle(SpanStyle(color = Brand.Yellow)) { append(w) }
-                    Karaoke.WordState.NOW -> withStyle(SpanStyle(color = Brand.White, fontWeight = FontWeight.ExtraBold,
-                        background = Brand.Yellow.copy(alpha = 0.2f))) { append(w) }
-                    Karaoke.WordState.WAIT -> withStyle(SpanStyle(color = Brand.Fg.copy(alpha = 0.6f))) { append(w) }
-                }
-                if (i < words.size - 1) append(" ")
-            }
-        },
+        phrase,
+        color = Brand.White,
         fontSize = fontSize, lineHeight = fontSize * 1.3f, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         modifier = modifier.semantics { contentDescription = phrase },
     )

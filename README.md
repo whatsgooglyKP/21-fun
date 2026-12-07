@@ -15,7 +15,7 @@ cd impressions-hotline
 
 Then open http://127.0.0.1:8000 and allow the microphone when you record.
 
-- **Generate** (home): a swipeable card, like a dating-app deck. Swipe left or tap Skip for a new name. Swipe right or tap Record to start the 3-2-1 countdown and a 21-second capture. The locked line stays on screen the whole time, karaoke-style, so you can read along. Arrow keys work too.
+- **Generate** (home): a swipeable card, like a dating-app deck. Swipe left or tap Skip for a new name. Swipe right or tap Record to start the 3-2-1 countdown and a 21-second capture. The locked line stays on screen the whole time in plain white. Stop (or 2.5 s of quiet, or the 21 s cap) opens a Score It? / Do-Over screen; nothing is scored until you tap Score It?. Arrow keys work too.
 - **Challenge**: this week's three celebrities as cards, each with their own phrase and a source credit.
 - **Gallery**: posted takes you can listen to, vote on, and report.
 - **Leaderboard**: AI score blended with crowd votes, reset weekly.
@@ -73,7 +73,7 @@ flowchart LR
     R & P & SA & ST & CM --> W[config/scoring.json weights]
 ```
 
-Code map: `app/main.py` (pages and APIs), `app/static/app.js` + `swipe.js` + `karaoke.js` (Generate and Challenge recording), `app/services.py`, `app/scoring.py`, `app/audio_features.py`, `app/bank.py` (optional celebrity pool), `app/challenges.py` (weekly JSON), `app/db.py`.
+Code map: `app/main.py` (pages and APIs), `app/static/app.js` + `swipe.js` (Generate and Challenge recording), `app/services.py`, `app/scoring.py`, `app/audio_features.py`, `app/bank.py` (optional celebrity pool), `app/challenges.py` (weekly JSON), `app/db.py`.
 
 ## Weekly challenge config
 
@@ -96,6 +96,11 @@ See `docs/LICENSED_CLIPS.md` for clip research on the week-1 names. Until a prop
 | Script accuracy (word-level match vs. locked phrase) | 20 | 20 |
 | Style rubric (LLM, or free heuristic in mock mode) | 25 | 25 |
 | Commitment | 15 | 15 |
+
+### Tough grading and the completeness check
+- **Difficulty curve:** every component value is raised to `difficulty.exponent` (1.25), and range scores are 1.0 only at the middle of a profile range (0.75 at its edge, steeper fall-off outside), so average takes score lower. Perfect ones still reach 100.
+- **Completeness multiplier:** the whole line has to be read. `completeness` (in `app/scoring.py`) takes the *minimum* of syllable coverage (detected syllable nuclei vs the line's estimated syllables), duration coverage (speech span vs the shortest plausible read: profile `rate_sps` upper bound x 1.25) and voiced-time coverage, plus word recall when a transcript exists. Coverage of 0.90 or more costs nothing; at 0.55 or less the total is multiplied by 0; in between the factor is `((c - 0.55) / 0.35)^2`. A take that falls short shows "You didn't finish the line" and the factor appears in the score breakdown (`completeness x0.62`).
+- **Honest limits:** without speech recognition this only measures *how much* was said, not *which words*. Someone babbling for the full length passes, a slow reader who covers about 80% of the line can still pass, and noisy syllable counting means borderline takes can be mis-scored either way. Where the browser has the Web Speech API (Chrome and friends), the site also sends the browser's recognized text as a *bonus signal that can only lower* the completeness factor (it never adds script points because the client could fake it). Server-side Whisper, when enabled, feeds the same word-recall check.
 
 Off-script takes (fewer than half the phrase words) have delivery and reference credit scaled down. The leaderboard is `0.5 * AI + 0.5 * crowd`, with crowd stars shrunk toward the AI score until about 5 votes arrive. DTW constants were tuned only on synthetic voices and need recalibrating with real impressions.
 

@@ -22,7 +22,7 @@ Paste these into Play Console > Grow users > Store presence > Main store listing
 HOW IT WORKS
 • Swipe right to record, or swipe left to skip to a new card.
 • A 3-2-1 countdown starts, with the full line on screen the whole time.
-• Read it like a karaoke prompt: each word lights up as you go.
+• The line stays on screen in plain white while you record. Read the whole thing: stop early and your score takes a big hit.
 • Get a score out of 100 with a breakdown for pace, energy, pitch and style. Scoring runs on your phone.
 • If you like your take, post it to the community feed and let other players rate it from 1 to 5 stars.
 
@@ -47,7 +47,7 @@ The AI score is a fun estimate, not an official judgment.
 ## Release notes (first closed test)
 
 ```
-First test build of ..2-1 fun: random celebrity cards, 3-2-1 countdown with karaoke line, 21-second takes, on-phone scoring, weekly challenge, community feed with votes and reports. Scores are uncalibrated, so tell us when they feel off.
+First test build of ..2-1 fun: random celebrity cards, 3-2-1 countdown with the line on screen, 21-second takes, on-phone scoring, weekly challenge, community feed with votes and reports. Scores are uncalibrated, so tell us when they feel off.
 ```
 
 ## Wording rules used (keep them for future edits)

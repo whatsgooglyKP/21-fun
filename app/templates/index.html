@@ -17,7 +17,7 @@
 </ol>
 </section>
 <section class="how"><h2>How scoring works</h2>
-<p>Your take is scored out of 100 on script accuracy, delivery (pace, energy, pitch, pauses), style match, and commitment. Posted takes get crowd votes, and the leaderboard blends the AI score with the crowd. The board resets every week.</p>
+<p>Your take is scored out of 100 on script accuracy, delivery (pace, energy, pitch, pauses), style match, and commitment, and you have to read the whole line: a take that stops early gets a steep completeness penalty. Posted takes get crowd votes, and the leaderboard blends the AI score with the crowd. The board resets every week.</p>
 <p>Nothing is posted unless you say yes on the call.</p></section>
 {% set refs = ch.celebrities | selectattr("reference_clip") | list %}
 {% if refs %}<section class="attrib"><h2>Scoring reference attributions</h2>

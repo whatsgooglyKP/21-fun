@@ -11,7 +11,7 @@ Everything in this folder is a draft. Nobody has created a Google account, paid,
 - [ ] Add before production. Play's user-generated content policy expects these, and the current build doesn't have them yet:
       in-app **delete my take / delete my data**, a way to **block** another user's takes, and short **terms of use**
       that users accept before their first post.
-- [ ] Record at least one real take on a real phone and confirm the mic, the countdown, the karaoke line, the score,
+- [ ] Record at least one real take on a real phone and confirm the mic, the countdown, the plain white line, the Score It? / Do-Over screen, the score,
       posting and playback all work. No device testing has been done yet.
 - [ ] Calibrate scoring with real takes. The scores are labeled "beta, uncalibrated" in the app.
 - [ ] Bump `versionCode` in `app/build.gradle.kts` for every upload.
