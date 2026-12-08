@@ -67,4 +67,15 @@ def test_native_app_has_score_it_do_over_and_no_karaoke():
     record = vm.split("fun startRecording")[1].split("fun scoreIt")[0]
     assert "Scoring.score" not in record
     assert "Scoring.score" in vm.split("fun scoreIt")[1].split("fun doOver")[0]
-    assert 'versionName = "0.1.2"' in (ROOT / "native-android/app/build.gradle.kts").read_text()
+    gradle = (ROOT / "native-android/app/build.gradle.kts").read_text()
+    assert 'versionName = "0.1.3"' in gradle and "versionCode = 4" in gradle
+    assert 'app/content/phrase_pool.json' in gradle                       # the 100 quotes are synced into the app assets
+
+
+def test_native_create_your_own_exists():
+    kt = ROOT / "native-android/app/src/main/java/com/whatsgooglykp/twentyonefun/app"
+    screen = (kt / "ui/CreateScreen.kt").read_text()
+    for needle in ("HorizontalPager", "Lock in this text", "Lock in ${", "Prev", "Next", "most recognized"):
+        assert needle in screen, needle
+    assert "BackHandler" in (kt / "MainActivity.kt").read_text() and "Tab.CREATE" in (kt / "MainActivity.kt").read_text()
+    assert "withQuote" in (kt / "content/CreateLogic.kt").read_text()
