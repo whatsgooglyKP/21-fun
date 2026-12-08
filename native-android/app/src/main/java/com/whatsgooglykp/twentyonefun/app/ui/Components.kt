@@ -66,11 +66,12 @@ fun DisclaimerBar() {
 }
 
 @Composable
-fun AttributionText(a: Attribution, center: Boolean = false, modifier: Modifier = Modifier) {
+fun AttributionText(a: Attribution, center: Boolean = false, modifier: Modifier = Modifier, rank: String? = null) {
     Column(modifier, horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start) {
         Text("— ${a.line}", color = Brand.Fg, fontStyle = FontStyle.Italic, fontSize = 14.sp,
             textAlign = if (center) TextAlign.Center else TextAlign.Start)
         Text(a.detail, color = Brand.Muted, fontSize = 11.sp)
+        rank?.let { Text(it, color = Brand.Yellow, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
     }
 }
 

@@ -170,9 +170,9 @@
     "duration": 1.0,
     "voiced": 1.0
    },
-   "expected_syllables": 53,
+   "expected_syllables": 33,
    "heard_syllables": 65,
-   "min_span_s": 9.64,
+   "min_span_s": 6.0,
    "heard_span_s": 17.7,
    "words_source": null,
    "message": null

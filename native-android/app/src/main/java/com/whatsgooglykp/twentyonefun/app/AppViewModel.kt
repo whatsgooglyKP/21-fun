@@ -16,6 +16,8 @@ import com.whatsgooglykp.twentyonefun.app.content.Celebrity
 import com.whatsgooglykp.twentyonefun.app.content.Challenge
 import com.whatsgooglykp.twentyonefun.app.content.ContentJson
 import com.whatsgooglykp.twentyonefun.app.content.ContentRepo
+import com.whatsgooglykp.twentyonefun.app.content.CreateLogic
+import com.whatsgooglykp.twentyonefun.app.content.PoolQuote
 import com.whatsgooglykp.twentyonefun.app.scoring.FeatureExtractor
 import com.whatsgooglykp.twentyonefun.app.scoring.ScoreReport
 import com.whatsgooglykp.twentyonefun.app.scoring.Scoring
@@ -30,7 +32,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 
-enum class Tab { PLAY, WEEK, FEED }
+enum class Tab { PLAY, CREATE, WEEK, FEED }
 
 enum class EndReason { STOP, SILENCE, MAX }
 
@@ -49,11 +51,17 @@ data class RecordSession(val celeb: Celebrity, val weekId: String?, val phase: R
 
 data class PostState(val consent: Boolean = false, val posting: Boolean = false, val postedId: String? = null, val error: String? = null)
 
+/** Create Your Own: step 1 pick a celebrity, step 2 pick a presidential quote, step 3 record. */
+data class CreateState(val step: Int = 1, val celeb: Celebrity? = null, val quote: PoolQuote? = null)
+
 data class UiState(
     val loading: Boolean = true,
     val tab: Tab = Tab.PLAY,
     val card: Celebrity? = null,
     val bankSize: Int = 0,
+    val allCelebs: List<Celebrity> = emptyList(),
+    val quotes: List<PoolQuote> = emptyList(),
+    val create: CreateState = CreateState(),
     val challenge: Challenge? = null,
     val session: RecordSession? = null,
     val post: PostState = PostState(),
@@ -86,9 +94,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             val (b, c, ch) = withContext(Dispatchers.IO) { Triple(repo.bank(), repo.scoring(), repo.challenges()) }
+            val pool = withContext(Dispatchers.IO) { runCatching { repo.quotes() }.getOrDefault(emptyList()) }
             bank = b.celebrities
             cfg = c
-            _state.update { it.copy(loading = false, bankSize = bank.size, challenge = ContentJson.pickChallenge(ch, LocalDate.now()),
+            _state.update { it.copy(loading = false, bankSize = bank.size, allCelebs = bank, quotes = pool, challenge = ContentJson.pickChallenge(ch, LocalDate.now()),
                 community = community.status) }
             nextCard()
             if (community.status is CommunityStatus.Ready) startCommunity(ch)
@@ -105,6 +114,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch { community.feed().collect { list -> _state.update { it.copy(feed = list) } } }
+    }
+
+    // ---- Create Your Own ----
+    fun createLockCeleb(c: Celebrity) = _state.update { st ->
+        val keep = st.create.quote?.takeIf { CreateLogic.secsFor(it, c) <= CreateLogic.MAX_TAKE_S }   // a locked text that no longer fits this voice is dropped
+        st.copy(create = CreateState(step = 2, celeb = c, quote = keep))
+    }
+    fun createLockQuote(q: PoolQuote) = _state.update { st ->
+        val c = st.create.celeb ?: return@update st
+        st.copy(create = CreateState(step = 3, celeb = c, quote = q))
+    }
+    fun createChangeCeleb() = _state.update { it.copy(create = it.create.copy(step = 1)) }
+    fun createChangeQuote() = _state.update { st -> if (st.create.celeb == null) st else st.copy(create = st.create.copy(step = 2)) }
+    /** Back: 3 to 2 to 1. Returns false when already on step 1 (the system Back then leaves the tab as usual). */
+    fun createBack(): Boolean {
+        val st = _state.value.create
+        if (st.step <= 1) return false
+        _state.update { it.copy(create = it.create.copy(step = st.step - 1)) }
+        return true
+    }
+    /** Locked celebrity (voice profile) reading the locked quote, then the normal 3-2-1, Stop, Score It? / Do-Over flow. */
+    fun createCard(): Celebrity? {
+        val c = _state.value.create
+        return if (c.celeb != null && c.quote != null) CreateLogic.withQuote(c.celeb, c.quote) else null
     }
 
     fun selectTab(t: Tab) = _state.update { it.copy(tab = t) }

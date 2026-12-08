@@ -17,6 +17,7 @@ val webRoot: File = rootDir.parentFile
 val generatedAssets = layout.buildDirectory.dir("generated/webContent")
 val syncWebContent = tasks.register<Sync>("syncWebContent") {
     from(File(webRoot, "app/content/celebrity_bank.json"))
+    from(File(webRoot, "app/content/phrase_pool.json"))
     from(File(webRoot, "config/scoring.json"))
     from(File(webRoot, "challenges")) { include("*.json"); into("challenges") }
     into(generatedAssets)
@@ -40,8 +41,8 @@ android {
         applicationId = "com.whatsgooglykp.twentyonefun.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
         buildConfigField("boolean", "HAS_GOOGLE_SERVICES", hasGoogleServices.toString())
         buildConfigField("String", "EMULATOR_HOST", "\"$emulatorHost\"")
     }

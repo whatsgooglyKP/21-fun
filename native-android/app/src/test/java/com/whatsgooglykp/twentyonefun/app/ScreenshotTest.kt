@@ -10,6 +10,7 @@ import com.whatsgooglykp.twentyonefun.app.community.TakeDoc
 import com.whatsgooglykp.twentyonefun.app.content.ContentJson
 import com.whatsgooglykp.twentyonefun.app.scoring.AudioFeatures
 import com.whatsgooglykp.twentyonefun.app.scoring.Scoring
+import com.whatsgooglykp.twentyonefun.app.ui.CreateScreen
 import com.whatsgooglykp.twentyonefun.app.ui.FeedScreen
 import com.whatsgooglykp.twentyonefun.app.ui.PlayScreen
 import com.whatsgooglykp.twentyonefun.app.ui.RecordScreen
@@ -48,6 +49,20 @@ class ScreenshotTest {
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(Canvas(bmp)) }
         File(outDir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private val quotes by lazy { ContentJson.pool(File(TestData.webRoot, "app/content/phrase_pool.json").readText()) }
+
+    @Test fun createCelebrityPicker() = shoot("07-create-celebrity", tab = Tab.CREATE) {
+        CreateScreen(CreateState(), TestData.bank.celebrities, quotes, {}, {}, {}, {}, { true }, {})
+    }
+
+    @Test fun createTextPicker() = shoot("08-create-text", tab = Tab.CREATE) {
+        CreateScreen(CreateState(step = 2, celeb = freeman), TestData.bank.celebrities, quotes, {}, {}, {}, {}, { true }, {})
+    }
+
+    @Test fun createReady() = shoot("09-create-ready", tab = Tab.CREATE) {
+        CreateScreen(CreateState(step = 3, celeb = freeman, quote = quotes.first()), TestData.bank.celebrities, quotes, {}, {}, {}, {}, { true }, {})
     }
 
     @Test fun play() = shoot("01-play") { PlayScreen(nicholson, 1000, {}, {}) }

@@ -26,6 +26,8 @@ and Play Store prep in `play/`.
 - **This week:** the 3-celebrity challenge, from Firestore `challenges/{weekId}` or the bundled `challenges/WEEK.json`.
 - **Feed:** visible takes with playback, 1 to 5 star votes (one per user per take, no self-votes), and reports
   (3 reports auto-hide a take).
+- **Create Your Own** tab: swipe (or Prev/Next) through the 1,000 celebrities with search and a type filter, lock one; swipe through the 100 presidential quotes (most recognized first, optional fit-to-21-s filter), lock one; then the normal 3-2-1, Stop, Score It? / Do-Over flow, scored with that celebrity's voice profile against that quote. Pages are lazy, so 1,000 celebrities never means 1,000 cards.
+- Every card shows its attribution and its rank ("#N of 100 most recognized", our estimate, not survey data). Version 0.1.3.
 - A parody / not-affiliated disclaimer sits on every screen.
 
 ## Build and test

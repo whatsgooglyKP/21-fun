@@ -75,7 +75,7 @@ fun CelebCardBody(celeb: Celebrity, modifier: Modifier = Modifier) {
         NamePill(celeb.name)
         Text("\u201C${celeb.phrase.text}\u201D", color = Brand.Fg, fontSize = 20.sp, lineHeight = 27.sp,
             textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
-        AttributionText(celeb.attribution, center = true)
+        AttributionText(celeb.attribution, center = true, rank = celeb.rankLine)
         if (celeb.styleRubric.summary.isNotBlank()) {
             Text("Do it like: ${celeb.styleRubric.summary}", color = Brand.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
@@ -151,7 +151,7 @@ fun RecordScreen(
                 Text("${p.n}", color = Brand.Yellow, fontSize = 96.sp, fontWeight = FontWeight.Black)
                 Text("Get ready. Recording starts after the beep.", color = Brand.Muted, fontSize = 14.sp)
                 LineText(celeb.phrase.text)
-                AttributionText(celeb.attribution, center = true)
+                AttributionText(celeb.attribution, center = true, rank = celeb.rankLine)
             }
             is RecordPhase.Recording -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,7 +161,7 @@ fun RecordScreen(
                 MeterBar((p.elapsedS / MAX_TAKE_SECONDS).toFloat())
                 MeterBar(p.level, Brand.Yellow, Modifier.padding(horizontal = 60.dp))
                 LineText(celeb.phrase.text)
-                AttributionText(celeb.attribution, center = true)
+                AttributionText(celeb.attribution, center = true, rank = celeb.rankLine)
                 if (p.wrappingUp) {
                     Text("Wrapping up…", color = Brand.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -183,7 +183,7 @@ fun RecordScreen(
                 Text("Score it?", color = Brand.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text("$why (${p.durationS.roundToInt()} s)", color = Brand.Muted, fontSize = 14.sp)
                 LineText(celeb.phrase.text)
-                AttributionText(celeb.attribution, center = true)
+                AttributionText(celeb.attribution, center = true, rank = celeb.rankLine)
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = onScoreIt,
