@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Map every celebrity profile (and the weekly challenge) onto the shared phrase pool.
+"""Map every celebrity profile (and the weekly challenge) onto the shared presidential quote pool.
 
-Deterministic: running it twice gives the same files. Each profile gets a pool phrase that takes
-roughly 5-21 seconds at that profile's average rate, spread evenly so every pool phrase is used.
+Deterministic: running it twice gives the same files. Each profile gets a pool quote that takes
+roughly 5-21 seconds at that profile's average rate. Assignment is weighted toward the better recognized
+quotes (rank 1 gets about 4x the profiles of rank 100) and every quote is used at least once.
 Profile voice-style data (aliases, style_rubric, delivery_profile, ...) is never touched.
 
     python scripts/assign_pool_phrases.py
@@ -26,7 +27,12 @@ CHALLENGE = ROOT / "challenges" / "2026-W49.json"
 
 
 # This week's three keep the lines they launched with (all three are in the pool).
-PINNED = {"jack-nicholson": "jfk-ask-not", "jason-statham": "jack-jill", "morgan-freeman": "lincoln-gettysburg-open"}
+PINNED = {"jack-nicholson": "jfk-ask-not", "jason-statham": "tr-big-stick", "morgan-freeman": "lincoln-gettysburg-open"}
+
+
+def weight(rank: int, size: int = 100) -> float:
+    """Share weight of a quote: 1.6 for rank 1 down to 0.4 for rank 100 (4x)."""
+    return 1.6 - 1.2 * (rank - 1) / max(1, size - 1)
 
 
 def mid_rate(profile: dict) -> float:
@@ -41,6 +47,7 @@ def tie(cid: str, pid: str) -> str:
 def assign(profiles: list[dict], pool) -> dict[str, str]:
     """profile id -> pool id. Least-used feasible phrase first; ties broken by a stable hash."""
     usage: Counter = Counter({p.id: 0 for p in pool})
+    w = {p.id: weight(p.rank, len(pool)) for p in pool}
     out: dict[str, str] = {}
     for cid, pid in PINNED.items():
         if any(c["id"] == cid for c in profiles):
@@ -52,7 +59,8 @@ def assign(profiles: list[dict], pool) -> dict[str, str]:
         if not fits:  # closest to the window
             mid = (MIN_SECONDS + MAX_SECONDS) / 2
             fits = sorted(pool, key=lambda p: abs(p.seconds_at(rate) - mid))[:5]
-        best = min(fits, key=lambda p: (usage[p.id], tie(prof["id"], p.id)))
+        # fewest profiles relative to its weight first; a quote nobody has yet always goes before the rest
+        best = min(fits, key=lambda p: (usage[p.id] > 0, (usage[p.id] + 1) / w[p.id], tie(prof["id"], p.id)))
         usage[best.id] += 1
         out[prof["id"]] = best.id
     return out
@@ -75,7 +83,7 @@ def main() -> None:
         p = by_id[mapping[c["id"]]]
         c["phrase"] = p.phrase_object()
     bank["positioning"] = ("Parody. Names only: no photos, no voice cloning, no real audio, no payments. "
-                           "Every profile reads one of a small shared pool of public-domain phrases "
+                           "Every profile reads one of 100 verified presidential quotes, ranked by recognition "
                            "(app/content/phrase_pool.json), never a celebrity quote.")
     bank["phrase_pool"] = "phrase_pool.json"
     BANK.write_text(json.dumps(bank, indent=2, ensure_ascii=False) + "\n")
@@ -86,7 +94,8 @@ def main() -> None:
     CHALLENGE.write_text(json.dumps(ch, indent=2, ensure_ascii=False) + "\n")
 
     use = Counter(mapping.values())
-    print(f"{len(mapping)} profiles -> {len(use)} pool phrases (min {min(use.values())}, max {max(use.values())} profiles each)")
+    print(f"{len(mapping)} profiles -> {len(use)} pool quotes (min {min(use.values())}, max {max(use.values())} profiles each)")
+    print("rank 1-10 profiles:", sum(use[p.id] for p in pool if p.rank <= 10), "| rank 91-100 profiles:", sum(use[p.id] for p in pool if p.rank > 90))
     for c in ch["celebrities"]:
         print("weekly", c["id"], "->", mapping[c["id"]])
 

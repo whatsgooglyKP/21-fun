@@ -37,7 +37,7 @@ def sentence_count(text: str) -> int:
     return len([p for p in parts if p.strip()])
 
 
-PHRASE_META_KEYS = ("pool_id", "author", "work", "year", "kind", "public_domain_basis", "source_url")
+PHRASE_META_KEYS = ("pool_id", "author", "work", "year", "kind", "public_domain_basis", "source_url", "rank")
 
 
 def phrase_meta_from(ph: Any) -> dict[str, Any]:

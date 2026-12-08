@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Create Your Own · {{ SHOW_NAME }}{% endblock %}
+{% block body %}
+<section class="create" id="create" data-week="{{ ch.week_id }}">
+  <h1>Create Your Own</h1>
+  <p class="lede">Swipe to pick a celebrity voice, swipe to pick a presidential quote, lock in both, then do your impression.</p>
+
+  <ol class="steps" id="steps" aria-label="Create Your Own steps">
+    <li><button type="button" class="step on" data-step="1" aria-current="step"><b>1</b> Celebrity</button></li>
+    <li><button type="button" class="step" data-step="2" disabled><b>2</b> Text</button></li>
+    <li><button type="button" class="step" data-step="3" disabled><b>3</b> Record</button></li>
+  </ol>
+
+  <div class="locked-bar" id="locked-bar" hidden></div>
+
+  <!-- Step 1: celebrity -->
+  <div class="step-panel" id="step-1">
+    <label class="sr-only" for="c-search">Search celebrities</label>
+    <input id="c-search" class="search" type="search" placeholder="Search 1,000 names" autocomplete="off" enterkeyhint="search">
+    <div class="chips" id="c-chips" role="group" aria-label="Filter celebrities by type"></div>
+    <p class="count-line" id="c-count" aria-live="polite"></p>
+    <div class="suggest" id="c-suggest" role="listbox" aria-label="Matching celebrities" hidden></div>
+    <div class="carousel" id="c-carousel" tabindex="0" role="group" aria-roledescription="carousel"
+         aria-label="Celebrities. Swipe, or use the left and right arrow keys. Press Enter to lock in.">
+      <button type="button" class="nav prev" id="c-prev" aria-label="Previous celebrity">‹</button>
+      <article class="pick-card" id="c-card" aria-live="polite">
+        <p class="pick-pos" id="c-pos"></p>
+        <h2 class="pick-name" id="c-name">Loading celebrities…</h2>
+        <p class="pick-meta" id="c-meta"></p>
+        <p class="pick-body" id="c-sum"></p>
+        <p class="pick-pace" id="c-pace"></p>
+      </article>
+      <button type="button" class="nav next" id="c-next" aria-label="Next celebrity">›</button>
+    </div>
+    <p class="peek" id="c-peek" aria-hidden="true"></p>
+    <button type="button" class="btn lock" id="c-lock" disabled>Lock in this celebrity</button>
+    <p class="hint">Swipe left or right, tap the arrows, or use your arrow keys.</p>
+  </div>
+
+  <!-- Step 2: text -->
+  <div class="step-panel" id="step-2" hidden>
+    <label class="sr-only" for="q-search">Search quotes</label>
+    <input id="q-search" class="search" type="search" placeholder="Search by president or words" autocomplete="off" enterkeyhint="search">
+    <div class="row-opts">
+      <label class="opt"><input type="checkbox" id="q-fit" checked> Only lines that fit this voice (21 s or less)</label>
+      <label class="opt">Sort
+        <select id="q-sort" aria-label="Sort quotes">
+          <option value="rank">Most recognized first</option>
+          <option value="short">Shortest first</option>
+          <option value="long">Longest first</option>
+        </select>
+      </label>
+    </div>
+    <p class="count-line" id="q-count" aria-live="polite"></p>
+    <div class="carousel" id="q-carousel" tabindex="0" role="group" aria-roledescription="carousel"
+         aria-label="Presidential quotes. Swipe, or use the left and right arrow keys. Press Enter to lock in.">
+      <button type="button" class="nav prev" id="q-prev" aria-label="Previous quote">‹</button>
+      <article class="pick-card quote" id="q-card" aria-live="polite">
+        <p class="pick-rank" id="q-rank"></p>
+        <p class="pick-quote" id="q-text">Loading quotes…</p>
+        <p class="pick-attrib" id="q-attrib"></p>
+        <p class="pick-pace" id="q-pace"></p>
+      </article>
+      <button type="button" class="nav next" id="q-next" aria-label="Next quote">›</button>
+    </div>
+    <button type="button" class="btn lock" id="q-lock" disabled>Lock in this text</button>
+    <p class="hint" id="q-warn" role="status"></p>
+    <button type="button" class="btn back" id="q-back">← Change celebrity</button>
+  </div>
+
+  <!-- Step 3: record -->
+  <div class="step-panel" id="step-3" hidden>
+    <article class="pick-card ready" id="r-card">
+      <p class="pick-pos">Ready to record</p>
+      <h2 class="pick-name" id="r-name"></h2>
+      <p class="pick-rank" id="r-rank"></p>
+      <p class="pick-quote" id="r-text"></p>
+      <p class="pick-attrib" id="r-attrib"></p>
+      <p class="pick-pace" id="r-pace"></p>
+    </article>
+    <button type="button" class="btn record big" id="r-go">Record my impression</button>
+    <p class="hint">You get a 3-2-1 countdown, 21 seconds max, and a Stop button. Then choose Score It? or Do-Over.</p>
+    <div class="row-btns">
+      <button type="button" class="btn back" id="r-change-c">Change celebrity</button>
+      <button type="button" class="btn back" id="r-change-q">Change text</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/silence.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/create.js"></script>
+{% endblock %}

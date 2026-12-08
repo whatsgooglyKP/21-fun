@@ -16,6 +16,7 @@ cd impressions-hotline
 Then open http://127.0.0.1:8000 and allow the microphone when you record.
 
 - **Generate** (home): a swipeable card, like a dating-app deck. Swipe left or tap Skip for a new name. Swipe right or tap Record to start the 3-2-1 countdown and a 21-second capture. The locked line stays on screen the whole time in plain white. Stop (or 2.5 s of quiet, or the 21 s cap) opens a Score It? / Do-Over screen; nothing is scored until you tap Score It?. Arrow keys work too.
+- **Create Your Own** (`/create`): swipe through 1,000 celebrities and lock one, swipe through the 100 presidential quotes (most recognized first) and lock one, then record. Scored with that celebrity's voice profile against that quote.
 - **Challenge**: this week's three celebrities as cards, each with their own phrase and a source credit.
 - **Gallery**: posted takes you can listen to, vote on, and report.
 - **Leaderboard**: AI score blended with crowd votes, reset weekly.
@@ -77,7 +78,7 @@ Code map: `app/main.py` (pages and APIs), `app/static/app.js` + `swipe.js` (Gene
 
 ## Weekly challenge config
 
-Each week is one JSON file in `challenges/`. The newest file whose `starts` date has passed is the live week. Each celebrity has a **locked phrase** of 1-2 sentences (3 max) that every caller reads, a style rubric (general delivery traits, no quotes), and a delivery profile. Week 1 uses public-domain text only in modern language (a presidential speech, a nursery rhyme, the Gettysburg Address). No Shakespeare, no movie lines.
+Each week is one JSON file in `challenges/`. The newest file whose `starts` date has passed is the live week. Each celebrity has a **locked phrase** of 1-2 sentences (3 max) that every caller reads, a style rubric (general delivery traits, no quotes), and a delivery profile. Every phrase is now one of 100 quotes by U.S. presidents (public-domain federal works, ranked 1-100 by how recognizable we estimate they are; see `docs/presidential-pool.md`). Week 1 features Kennedy's "Ask not", Theodore Roosevelt's "big stick" and Lincoln's Gettysburg Address. No nursery rhymes, proverbs, Shakespeare or movie lines.
 
 Optional `reference_clip`: `path`, `source_url`, `license`, `attribution`, `transcript`, `start_s`, `end_s`. Only CC or public-domain licenses are accepted, and the trimmed duration must be 10-21 s. The clip is a hidden scoring reference only: the app never plays it or publishes it, WAVs in `references/` are git-ignored, and `/references/*` returns 404. Trim a local file you already have with:
 

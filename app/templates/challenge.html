@@ -4,7 +4,7 @@
 <section class="challenge-page">
   <h1>This week's challenge</h1>
   <p class="sub">{{ ch.title }} <small>{{ ch.week_id }}</small></p>
-  <p class="lede">Three names. Each has its own line. Record in your own voice, twenty-one seconds max.</p>
+  <p class="lede">Three names. Each has its own presidential quote. Record in your own voice, twenty-one seconds max.</p>
   <div class="week-grid">
     {% for c in ch.celebrities %}
     <article class="week-card">
@@ -14,6 +14,7 @@
       <p class="src credit">{% if c.has_reference and c.reference_clip %}<a href="{{ c.reference_clip.source_url }}" rel="nofollow noopener" target="_blank">{{ c.phrase_source }}</a>
         {% else %}{{ c.phrase_source }}{% endif %}</p>
       {% endif %}
+      {% if c.phrase_meta and c.phrase_meta.rank %}<p class="rank-line" title="Our estimate of how widely recognized this line is. Not survey data.">#{{ c.phrase_meta.rank }} of 100 most recognized</p>{% endif %}
       <p class="rubric">{{ c.style_rubric.summary }}</p>
       <a class="btn record slim" href="/?celeb={{ c.id }}" data-record="{{ c.id }}">Record this</a>
     </article>

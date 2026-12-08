@@ -1,6 +1,7 @@
 """Glue between the web app, storage, and the scoring pipeline."""
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Optional
 
@@ -13,6 +14,7 @@ from . import content_filter
 from .copy import verdict_line
 from .db import DB
 from .llm import LLMProvider, make_provider
+from .phrase_pool import pool_by_id
 from .scoring import load_scoring_config, score_take
 from .security import hash_value
 from .stt import Transcriber, make_transcriber
@@ -43,13 +45,24 @@ class Hotline:
     def find_celebrity(self, celeb_id: str) -> Optional[Celebrity]:
         return find_in(self.pool(), celeb_id) or find_in(self.challenge().celebrities, celeb_id)
 
+    def with_quote(self, celeb: Celebrity, quote_id: Optional[str]) -> Celebrity:
+        """Create Your Own: the locked celebrity's voice profile, reading the locked presidential quote."""
+        if not quote_id:
+            return celeb
+        q = pool_by_id().get(quote_id)
+        if not q:
+            raise ValueError("unknown quote")
+        meta = {k: v for k, v in q.phrase_object().items()
+                if k in ("pool_id", "author", "work", "year", "kind", "public_domain_basis", "source_url", "rank")}
+        return replace(celeb, phrase=q.text, phrase_source=q.source, reference_clip=None, phrase_meta=meta)
+
     def caller_hash(self, raw_id: str) -> str:
         return hash_value(raw_id, self.s.caller_hash_salt)
 
     def start_take(self, week_id: str, celebrity_id: str, caller_hash: str, origin: str = "generator",
-                   celebrity_name: str = "") -> str:
+                   celebrity_name: str = "", quote_id: Optional[str] = None) -> str:
         tid = self.db.create_take(week_id, celebrity_id, caller_hash)
-        self.db.update_take(tid, origin=origin, celebrity_name=celebrity_name)
+        self.db.update_take(tid, origin=origin, celebrity_name=celebrity_name, quote_id=quote_id or None)
         return tid
 
     def score_upload(self, take_id: str, upload_path: Path, heard: Optional[str] = None) -> Optional[dict]:
@@ -75,6 +88,7 @@ class Hotline:
             celeb = self.find_celebrity(take["celebrity_id"])
             if not celeb:
                 raise ValueError("unknown celebrity")
+            celeb = self.with_quote(celeb, take.get("quote_id"))
             ref = self._ref_features(celeb) if celeb.has_reference else None
             ch = self.challenge_for_week(take["week_id"]) or self.challenge()
             cfg = load_scoring_config(self.s.scoring_config, ch.scoring_overrides)

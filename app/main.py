@@ -8,14 +8,16 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import DISCLAIMER, HOST_NAME, SHOW_NAME
-from .bank import public_card
+from .bank import load_bank_meta, picker_card, public_card
 from .config import Settings, load_settings
 from .db import blended_score, leaderboard
+from .phrase_pool import pool_by_id, pool_cards
 from .security import hash_value
 from .services import Hotline
 from . import tts as tts_mod
@@ -28,6 +30,7 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
     hl = hotline or Hotline(s)
     app = FastAPI(title=SHOW_NAME, docs_url=None, redoc_url=None)
     app.state.hotline = hl
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     tpl = Jinja2Templates(directory=HERE / "templates")
     tpl.env.globals.update(DISCLAIMER=DISCLAIMER, SHOW_NAME=SHOW_NAME, HOST_NAME=HOST_NAME)
@@ -96,6 +99,10 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
     async def challenge_page(request: Request, week: Optional[str] = None):
         return tpl.TemplateResponse(request, "challenge.html", page_ctx(request, week, tab="challenge"))
 
+    @app.get("/create", response_class=HTMLResponse)
+    async def create_page(request: Request):
+        return tpl.TemplateResponse(request, "create.html", page_ctx(request, tab="create"))
+
     @app.get("/gallery", response_class=HTMLResponse)
     async def gallery(request: Request, week: Optional[str] = None):
         ctx = page_ctx(request, week, tab="gallery")
@@ -113,6 +120,18 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
     async def api_pool():
         return {"week_id": hl.challenge().week_id, "celebrities": [public_card(c) for c in hl.pool()]}
 
+    @app.get("/api/create/celebrities")
+    async def api_create_celebrities():
+        """Compact list (no phrases) for the Create Your Own celebrity picker."""
+        meta = load_bank_meta(s.celebrity_bank)
+        return {"celebrities": [picker_card(c, meta.get(c.id)) for c in hl.pool()]}
+
+    @app.get("/api/create/quotes")
+    async def api_create_quotes():
+        """The 100 presidential quotes, ranked 1 (most recognized) to 100, for the Create Your Own text picker."""
+        return {"ranking_note": "Rank is our estimate of how widely recognized each line is, not survey data.",
+                "quotes": pool_cards()}
+
     @app.get("/api/challenge")
     async def api_challenge():
         ch = hl.challenge()
@@ -120,17 +139,23 @@ def create_app(settings: Optional[Settings] = None, hotline: Optional[Hotline] =
 
     @app.post("/api/take")
     async def api_take(request: Request, celebrity_id: str = Form(...), origin: str = Form("generator"),
-                       heard: str = Form(""), audio: UploadFile = File(...)):
+                       quote_id: str = Form(""), heard: str = Form(""), audio: UploadFile = File(...)):
         celeb = hl.find_celebrity(celebrity_id)
         if not celeb:
             raise HTTPException(404, "unknown celebrity")
+        quote_id = (quote_id or "").strip()
+        if quote_id and quote_id not in pool_by_id():
+            raise HTTPException(404, "unknown quote")
+        if origin == "create" and not quote_id:
+            raise HTTPException(400, "Create Your Own needs a locked quote")
+        celeb = hl.with_quote(celeb, quote_id or None)
         suffix = Path(audio.filename or "take.webm").suffix.lower() or ".webm"
         if suffix not in {".wav", ".webm", ".ogg", ".oga", ".mp3", ".mp4", ".m4a", ".aac", ".flac"}:
             raise HTTPException(415, "unsupported audio type")
         week = hl.challenge()
         tid = hl.start_take(week.week_id, celeb.id, hl.caller_hash(request.state.vid),
-                            origin=origin if origin in {"generator", "weekly"} else "generator",
-                            celebrity_name=celeb.name)
+                            origin=origin if origin in {"generator", "weekly", "create"} else "generator",
+                            celebrity_name=celeb.name, quote_id=quote_id or None)
         raw = Path(tempfile.mkdtemp(dir=hl.s.recordings_dir)) / f"upload{suffix}"
         raw.write_bytes(await audio.read())
         score = hl.score_upload(tid, raw, heard=(heard or "").strip()[:2000] or None)

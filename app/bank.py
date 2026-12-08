@@ -60,7 +60,9 @@ def celebrity_from_dict(raw: dict[str, Any], root: Path, dtmf: str = "") -> Opti
     phrase, src = _phrase(raw)
     if not cid or not name or not phrase:
         return None
-    if sentence_count(phrase) > 3:
+    # 1-3 sentences, or up to 4 short ones for a verified pool quote (e.g. Truman's "pass the buck" passage)
+    ph_obj = raw.get("phrase")
+    if sentence_count(phrase) > (4 if isinstance(ph_obj, dict) and ph_obj.get("pool_id") else 3):
         return None
     aliases = raw.get("aliases") or []
     if isinstance(aliases, str):
@@ -126,6 +128,38 @@ def _load_bank_file(path: Path, root: Optional[Path] = None) -> list[Celebrity]:
     return out
 
 
+_META_CACHE: dict = {}
+
+
+def load_bank_meta(path: Path) -> dict[str, dict[str, Any]]:
+    """id -> {category, era, accent} straight from the bank file, for the Create Your Own picker (cached per file version)."""
+    try:
+        st = path.stat()
+    except OSError:
+        return {}
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _META_CACHE:
+        _META_CACHE.clear()
+        try:
+            raw = json.loads(path.read_text())
+        except (OSError, json.JSONDecodeError):
+            raw = {}
+        _META_CACHE[key] = {str(x.get("id")): {"category": x.get("category") or "", "era": x.get("era") or "",
+                                               "accent": x.get("accent") or ""} for x in _items(raw)}
+    return _META_CACHE[key]
+
+
+def picker_card(c: Celebrity, meta: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Compact JSON for the Create Your Own celebrity picker (no phrase, so 1,000 of them stay small)."""
+    meta = meta or {}
+    return {
+        "id": c.id, "name": c.name, "category": meta.get("category", ""), "era": meta.get("era", ""),
+        "accent": meta.get("accent", ""), "summary": (c.style_rubric or {}).get("summary", ""),
+        "rate_sps": (c.delivery_profile or {}).get("rate_sps") or list(DEFAULT_PROFILE["rate_sps"]),
+        "aliases": [a for a in (c.aliases or []) if a.lower() != c.name.lower()][:4],
+    }
+
+
 def generator_pool(bank_path: Path, weekly: Challenge, root: Optional[Path] = None) -> list[Celebrity]:
     """Bank profiles when the file is present and valid; otherwise the weekly three."""
     bank = load_bank_file(bank_path, root)
@@ -148,6 +182,7 @@ def public_card(c: Celebrity) -> dict[str, Any]:
         "id": c.id,
         "name": c.name,
         "phrase": c.phrase,
+        "phrase_id": (c.phrase_meta or {}).get("pool_id"),
         "phrase_source": c.phrase_source,
         "style_summary": (c.style_rubric or {}).get("summary", ""),
         "has_reference": c.has_reference,
@@ -161,6 +196,9 @@ def public_card(c: Celebrity) -> dict[str, Any]:
         card["work"] = meta.get("work")
         card["year"] = meta.get("year")
         card["basis"] = meta.get("public_domain_basis")
+        if meta.get("rank"):
+            card["rank"] = meta["rank"]
+            card["pool_size"] = 100
         if meta.get("source_url"):
             card["source_url"] = meta["source_url"]
     if c.has_reference and c.reference_clip:

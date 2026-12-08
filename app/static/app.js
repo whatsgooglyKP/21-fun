@@ -40,6 +40,7 @@
     const pill = el.querySelector(".pill") || el.querySelector("#card-name");
     const phrase = el.querySelector(".phrase") || el.querySelector("#card-phrase");
     const src = el.querySelector(".src") || el.querySelector("#card-src");
+    const rankEl = el.querySelector(".rank-line");
     if (pill) pill.textContent = c.name;
     if (phrase) phrase.textContent = "“" + c.phrase + "”";
     if (src) {
@@ -54,6 +55,10 @@
         src.appendChild(a);
       }
     }
+    if (rankEl) rankEl.textContent = c.rank ? "#" + c.rank + " of " + (c.pool_size || 100) + " most recognized" : "";
+    const words = (c.phrase || "").split(/\s+/).length;
+    if (phrase) phrase.classList.toggle("long", words > 34);
+    if (!isShadow) { const deckEl = document.getElementById("deck"); if (deckEl) deckEl.classList.toggle("tall", words > 34); }   // longer presidential lines get a taller card
     if (!isShadow) el.setAttribute("aria-label", "Impression card for " + c.name);
   }
 
@@ -184,7 +189,8 @@
   function attributionText(c) {
     if (!c) return "";
     const parts = [c.author, c.work, c.year].filter(Boolean);
-    return parts.length ? parts.join(", ") : (c.phrase_source || "");
+    const base = parts.length ? parts.join(", ") : (c.phrase_source || "");
+    return base && c.rank ? base + " · #" + c.rank + " of " + (c.pool_size || 100) + " most recognized" : base;
   }
 
   function showAttrib(c) {
@@ -500,7 +506,8 @@
     showOverlay("The judges are in", "Scoring your take…");
     const fd = new FormData();
     fd.append("celebrity_id", celeb.id);
-    fd.append("origin", origin === "weekly" ? "weekly" : "generator");
+    fd.append("origin", origin === "weekly" ? "weekly" : (origin === "create" ? "create" : "generator"));
+    if (celeb.quote_id) fd.append("quote_id", celeb.quote_id);   // Create Your Own: score against the locked quote
     fd.append("audio", blob, "take.webm");
     if (rec.heard && rec.heard.split(" ").length >= 2) fd.append("heard", rec.heard);
     let data;
@@ -569,6 +576,12 @@
     const c = document.getElementById("ov-close");
     if (c) c.onclick = hideOverlay;
   }
+
+  /* Create Your Own (create.js) starts the normal recording flow with a celebrity + locked quote card. */
+  window.ImpressionRecord = {
+    run: function (celeb, origin) { if (!overlay.hidden) return; runSession(celeb, origin || "generator"); },
+    busy: function () { return !overlay.hidden; }
+  };
 
   /* boot */
   if (canSwipe) {

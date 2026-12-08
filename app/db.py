@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS takes (
   filter_reasons TEXT,
   display_name TEXT,
   origin TEXT,
-  celebrity_name TEXT
+  celebrity_name TEXT,
+  quote_id TEXT
 );
 CREATE INDEX IF NOT EXISTS takes_week ON takes(week_id, status);
 CREATE TABLE IF NOT EXISTS votes (
@@ -72,6 +73,8 @@ class DB:
                 self.conn.execute("ALTER TABLE takes ADD COLUMN origin TEXT")
             if "celebrity_name" not in cols:
                 self.conn.execute("ALTER TABLE takes ADD COLUMN celebrity_name TEXT")
+            if "quote_id" not in cols:
+                self.conn.execute("ALTER TABLE takes ADD COLUMN quote_id TEXT")
 
     def q(self, sql: str, args: tuple = ()) -> list[sqlite3.Row]:
         with self._lock:

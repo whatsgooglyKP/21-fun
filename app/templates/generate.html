@@ -3,6 +3,11 @@
 {% block body %}
 <section class="generate" id="generate" data-week="{{ ch.week_id }}">
   <p class="eyebrow">Draw a name. Do the line. Twenty-one seconds.</p>
+  <a class="create-cta" id="create-cta" href="/create">
+    <span class="cta-icon" aria-hidden="true">✚</span>
+    <span class="cta-text"><strong>Create Your Own</strong><small>You pick the celebrity and the quote</small></span>
+    <span class="cta-arrow" aria-hidden="true">›</span>
+  </a>
 
   <div class="deck" id="deck">
     {% if next_card %}
@@ -18,6 +23,7 @@
       <span class="pill" id="card-name">{{ first.name }}</span>
       <p class="phrase" id="card-phrase">&ldquo;{{ first.phrase }}&rdquo;</p>
       <p class="src credit" id="card-src">{% if first.phrase_source %}{{ first.phrase_source }}{% endif %}</p>
+      <p class="rank-line" id="card-rank" title="Our estimate of how widely recognized this line is. Not survey data.">{% if first.rank %}#{{ first.rank }} of {{ first.pool_size }} most recognized{% endif %}</p>
     </article>
     {% else %}
     <p class="muted">No celebrities loaded.</p>

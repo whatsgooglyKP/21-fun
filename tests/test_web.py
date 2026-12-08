@@ -30,7 +30,7 @@ def post_take_file(c, wav, celebrity_id="morgan-freeman", origin="generator"):
 
 def test_tabs_and_disclaimer(env):
     c, hl, wav, week1 = env
-    for path, tab in [("/", "Generate"), ("/challenge", "Challenge"), ("/gallery", "Gallery"), ("/leaderboard", "Board")]:
+    for path, tab in [("/", "Generate"), ("/create", "Create"), ("/challenge", "Challenge"), ("/gallery", "Gallery"), ("/leaderboard", "Board")]:
         html = c.get(path).text
         assert DISCLAIMER in html
         assert 'class="tabs"' in html
@@ -247,7 +247,7 @@ def test_web_speech_is_optional_and_only_adds_a_heard_field(env):
 def test_service_worker_cache_version_bumped(env):
     c, *_ = env
     sw = c.get("/sw.js").text
-    assert 'const VERSION = "v7"' in sw
+    assert 'const VERSION = "v8"' in sw
 
 
 def test_server_accepts_short_early_stop_and_rejects_tiny_takes(env, tmp_path):
