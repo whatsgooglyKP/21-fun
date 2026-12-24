@@ -6,7 +6,11 @@ A standalone impressions game. Open the site, swipe a celebrity card, and perfor
 
 Free to play: no payments, tips, ads, or prizes.
 
-## Try it
+## Live Demo
+
+Play it live on Render: **[two1-fun.onrender.com](https://two1-fun.onrender.com)** (free-tier instance; if it has spun down from idle, wait ~30 seconds and refresh once).
+
+## Try it locally
 
 ```bash
 cd impressions-hotline
@@ -115,6 +119,8 @@ Off-script takes (fewer than half the phrase words) have delivery and reference 
 - **Secrets.** `.env` is git-ignored. `.env.example` has placeholders only.
 
 ## Hosting (Render, free plan)
+
+Live URL: **[https://two1-fun.onrender.com](https://two1-fun.onrender.com)**
 
 A `render.yaml` Blueprint defines a single **free** web service named `21-fun`.
 There is no paid disk, database, or instance type. Render injects `PORT`; the
