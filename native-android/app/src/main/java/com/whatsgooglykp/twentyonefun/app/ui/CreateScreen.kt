@@ -53,10 +53,10 @@ import kotlin.math.roundToInt
 private val PickShape = RoundedCornerShape(20.dp)
 
 /**
- * Create Your Own. Step 1: swipe through the 1,000 celebrities (search + type filter) and lock one.
+ * Create Your Own. Step 1: swipe through the celebrity roster (search + type filter) and lock one.
  * Step 2: swipe through the 100 presidential quotes (most recognized first) and lock one.
  * Step 3: record with the normal 3-2-1, Stop, Score It? / Do-Over flow, scored against that celebrity's voice profile and that quote.
- * The pagers are lazy (one page composed at a time), so 1,000 celebrities never means 1,000 heavy cards.
+ * The pagers are lazy (one page composed at a time), so the full celebrity list never means many heavy cards.
  */
 @Composable
 fun CreateScreen(

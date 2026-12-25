@@ -3,7 +3,7 @@
 
 Reads scripts/presidential_candidates.py (text + our recognition ORDER) and the source check written by
 scripts/verify_pool_sources.py. Anything not verified word for word is left out. Then run
-scripts/assign_pool_phrases.py to map the 1,000 profiles and the weekly challenge onto the pool.
+scripts/assign_pool_phrases.py to map every profile and the weekly challenge onto the pool.
 """
 from __future__ import annotations
 

@@ -12,9 +12,9 @@ import java.io.File
 import java.time.LocalDate
 
 class ContentTest {
-    @Test fun bankHasThousandProfilesAndEveryCardGetsAnAttribution() {
+    @Test fun bankHasIconicRosterAndEveryCardGetsAnAttribution() {
         val b = TestData.bank
-        assertEquals(1000, b.celebrities.size)
+        assertTrue("roster of 35-50, got ${b.celebrities.size}", b.celebrities.size in 35..50)
         for (c in b.celebrities) {
             val a = c.attribution
             assertTrue(c.id, a.line.isNotBlank())

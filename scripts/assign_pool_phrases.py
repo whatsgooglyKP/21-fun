@@ -2,8 +2,11 @@
 """Map every celebrity profile (and the weekly challenge) onto the shared presidential quote pool.
 
 Deterministic: running it twice gives the same files. Each profile gets a pool quote that takes
-roughly 5-21 seconds at that profile's average rate. Assignment is weighted toward the better recognized
+roughly 5-21 seconds at that profile's average rate. With fewer profiles than quotes (the 44-celebrity
+roster), each profile gets the best-ranked quote not yet taken, so the deck leans on the most
+recognized lines. With more profiles than quotes, assignment is weighted toward the better recognized
 quotes (rank 1 gets about 4x the profiles of rank 100) and every quote is used at least once.
+A quote is never assigned to the president who said it.
 Profile voice-style data (aliases, style_rubric, delivery_profile, ...) is never touched.
 
     python scripts/assign_pool_phrases.py
@@ -53,14 +56,22 @@ def assign(profiles: list[dict], pool) -> dict[str, str]:
         if any(c["id"] == cid for c in profiles):
             out[cid] = pid
             usage[pid] += 1
-    for prof in sorted((c for c in profiles if c["id"] not in out), key=lambda c: tie(c["id"], "order")):
+    few = len(profiles) < len(pool)
+    rest = [c for c in profiles if c["id"] not in out]
+    # small roster: walk the deck in file order so earlier cards get the better-ranked lines
+    order = rest if few else sorted(rest, key=lambda c: tie(c["id"], "order"))
+    for prof in order:
         rate = mid_rate(prof.get("delivery_profile"))
-        fits = [p for p in pool if MIN_SECONDS <= p.seconds_at(rate) <= MAX_SECONDS]
+        fits = [p for p in pool if MIN_SECONDS <= p.seconds_at(rate) <= MAX_SECONDS and p.author != prof.get("name")]
         if not fits:  # closest to the window
             mid = (MIN_SECONDS + MAX_SECONDS) / 2
             fits = sorted(pool, key=lambda p: abs(p.seconds_at(rate) - mid))[:5]
         # fewest profiles relative to its weight first; a quote nobody has yet always goes before the rest
-        best = min(fits, key=lambda p: (usage[p.id] > 0, (usage[p.id] + 1) / w[p.id], tie(prof["id"], p.id)))
+        if few:
+            unused = [p for p in fits if usage[p.id] == 0] or fits
+            best = min(unused, key=lambda p: (p.rank, tie(prof["id"], p.id)))
+        else:
+            best = min(fits, key=lambda p: (usage[p.id] > 0, (usage[p.id] + 1) / w[p.id], tie(prof["id"], p.id)))
         usage[best.id] += 1
         out[prof["id"]] = best.id
     return out

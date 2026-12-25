@@ -1,6 +1,6 @@
 /* Create Your Own: swipe through celebrities and lock one in, swipe through presidential quotes and lock one in,
    then record with the normal flow (app.js, window.ImpressionRecord). Only the current card is in the DOM, so
-   1,000 celebrities stay light. Touch swipe, arrow buttons, arrow keys and Enter all work. */
+   the celebrity list stays light. Touch swipe, arrow buttons, arrow keys and Enter all work. */
 (function () {
   const root = document.getElementById("create");
   if (!root) return;
@@ -277,6 +277,7 @@
     fetch("/api/create/quotes").then(function (r) { return r.json(); })
   ]).then(function (res) {
     state.celebs = res[0].celebrities || [];
+    if (state.celebs.length) $("c-search").placeholder = "Search " + state.celebs.length + " names";
     state.quotes = res[1].quotes || [];
     state.cList = state.celebs.slice();
     const want = new URLSearchParams(location.search).get("celeb");

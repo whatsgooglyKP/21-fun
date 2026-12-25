@@ -56,7 +56,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.waitForFunction(() => !document.querySelector("#c-name").textContent.includes("Loading"));
     assert.strictEqual(await page.locator("#c-lock").isDisabled(), false);
     const first = await txt("#c-name");
-    assert(/of 1,?000/.test(await txt("#c-pos")), "position shows x of 1,000: " + (await txt("#c-pos")));
+    assert(/of (3[5-9]|4\d|50)$/.test((await txt("#c-pos")).trim()), "position shows x of the 35-50 roster: " + (await txt("#c-pos")));
     assert((await page.locator("#c-carousel .pick-card").count()) === 1, "only one celebrity card in the DOM");
     await page.click("#c-next");
     const second = await txt("#c-name");

@@ -54,15 +54,16 @@ def test_create_page_has_three_steps_search_filters_and_lock_in_buttons(env):
     assert 'id="overlay"' in html                                           # the normal recording overlay is on this page too
 
 
-def test_celebrity_picker_api_is_compact_and_covers_all_1000(env):
+def test_celebrity_picker_api_is_compact_and_covers_the_whole_roster(env):
     c, *_ = env
     r = c.get("/api/create/celebrities")
     celebs = r.json()["celebrities"]
-    assert len(celebs) == 1000 and len({x["id"] for x in celebs}) == 1000
+    n = json.loads(COMMITTED_BANK.read_text())["count"]
+    assert 35 <= n <= 50 and len(celebs) == n and len({x["id"] for x in celebs}) == n
     assert {"id", "name", "category", "era", "summary", "rate_sps", "aliases"} <= set(celebs[0])
     assert all("phrase" not in x for x in celebs)                           # no per-celebrity text: the quote is chosen separately
-    assert len(r.content) < 450_000                                         # one small download, not 1,000 heavy cards
-    assert {x["category"] for x in celebs} >= {"actor", "musician", "comedian", "politician", "sports"}
+    assert len(r.content) < 450_000                                         # one small download, not heavy cards
+    assert {x["category"] for x in celebs} >= {"actor", "musician", "comedian", "politician", "tv-host"}
     assert [x["name"] for x in celebs[:3]] == ["Jack Nicholson", "Jason Statham", "Morgan Freeman"]
 
 
@@ -102,6 +103,18 @@ def test_create_voice_profile_comes_from_the_locked_celebrity(env):
     assert hl.with_quote(hl.find_celebrity("morgan-freeman"), QUOTE.id).delivery_profile == hl.find_celebrity("morgan-freeman").delivery_profile
 
 
+def test_create_accepts_any_roster_celebrity_with_any_of_the_100_quotes(env):
+    c, hl, _ = env
+    celebs = c.get("/api/create/celebrities").json()["celebrities"]
+    quotes = c.get("/api/create/quotes").json()["quotes"]
+    assert len(quotes) == 100
+    for celeb in celebs:
+        for q in quotes:
+            locked = hl.with_quote(hl.find_celebrity(celeb["id"]), q["id"])
+            assert locked is not None and locked.phrase == POOL[q["id"]].text, (celeb["id"], q["id"])
+            assert locked.delivery_profile == hl.find_celebrity(celeb["id"]).delivery_profile
+
+
 def test_create_rejects_unknown_or_missing_quote(env):
     c, hl, wav = env
     assert post(c, wav, celebrity_id="jack-nicholson", origin="create", quote_id="nope").status_code == 404
@@ -126,7 +139,7 @@ def test_create_js_swipe_keyboard_and_lazy_rendering():
 def test_service_worker_caches_create_js(env):
     c, *_ = env
     sw = c.get("/sw.js").text
-    assert "/static/create.js" in sw and 'const VERSION = "v8"' in sw
+    assert "/static/create.js" in sw and 'const VERSION = "v9"' in sw
 
 
 NODE_PATH = "/workspace/oawc/pw/node_modules"

@@ -3,7 +3,8 @@
 `phrase_pool.json` is the one shared pool of exactly 100 quotes by U.S. presidents that every
 celebrity profile reads (owner decision, Dec 8, 2026; replaced the earlier 29-phrase mixed pool).
 Each entry has a `rank` (1 = most recognized by the general public, 100 = least; our estimate, not
-survey data). `celebrity_bank.json` is the committed 1,000-profile deck (436 women / 564 men):
+survey data). `celebrity_bank.json` is the committed 44-profile deck of very recognizable, often-imitated celebrities
+(31 men / 13 women; narrowed from 1,000 on Dec 25, 2026, keeping each profile's voice-style data):
 names, heuristic voice-style profiles (`style_rubric`, `delivery_profile`) and, for each profile, a
 pointer to one pool quote (`phrase.pool_id`, with the text, attribution and rank copied in). There is
 no audio here. If the bank is missing, the app falls back to the current week's three challenge profiles.
@@ -25,8 +26,8 @@ no audio here. If the bank is missing, the app falls back to the current week's 
 ## Changing the pool
 
 Edit `phrase_pool.json`, then run `python scripts/assign_pool_phrases.py`. It re-maps every
-profile and this week's challenge onto the pool (5 to 21 seconds at the profile's pace, weighted
-toward recognizable lines, this week's three pinned) without touching any voice-style data. `tests/test_phrase_pool.py`
+profile and this week's challenge onto the pool (5 to 21 seconds at the profile's pace; with 44 profiles each gets
+the best-ranked quote not yet taken, this week's three pinned) without touching any voice-style data. `tests/test_phrase_pool.py`
 checks size (exactly 100), unique ranks 1..100, attribution to a president, exclusions and that every profile resolves to a pool phrase.
 `delivery_profile` ranges are estimates, not measured.
 

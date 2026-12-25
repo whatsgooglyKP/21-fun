@@ -29,8 +29,8 @@ HOW IT WORKS
 WEEKLY CHALLENGE
 Every week, three celebrities headline the challenge, and everyone reads the same line, so the takes are easy to compare. Go head to head with other players.
 
-1,000 CARDS
-Actors, musicians, comedians and TV hosts from every decade. Each card comes with its own line and credits the original author, like "John F. Kennedy, Inaugural Address, 1961."
+44 CARDS
+The most recognizable, most-imitated actors, musicians, comedians, TV hosts and public figures. Each card comes with its own line and credits the original author, like "John F. Kennedy, Inaugural Address, 1961."
 
 FAIR AND FRIENDLY
 • Posting is always your choice, and you confirm consent every time.

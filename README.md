@@ -20,14 +20,14 @@ cd impressions-hotline
 Then open http://127.0.0.1:8000 and allow the microphone when you record.
 
 - **Generate** (home): a swipeable card, like a dating-app deck. Swipe left or tap Skip for a new name. Swipe right or tap Record to start the 3-2-1 countdown and a 21-second capture. The locked line stays on screen the whole time in plain white. Stop (or 2.5 s of quiet, or the 21 s cap) opens a Score It? / Do-Over screen; nothing is scored until you tap Score It?. Arrow keys work too.
-- **Create Your Own** (`/create`): swipe through 1,000 celebrities and lock one, swipe through the 100 presidential quotes (most recognized first) and lock one, then record. Scored with that celebrity's voice profile against that quote.
+- **Create Your Own** (`/create`): swipe through the 44 celebrities and lock one, swipe through the 100 presidential quotes (most recognized first) and lock one, then record. Scored with that celebrity's voice profile against that quote.
 - **Challenge**: this week's three celebrities as cards, each with their own phrase and a source credit.
 - **Gallery**: posted takes you can listen to, vote on, and report.
 - **Leaderboard**: AI score blended with crowd votes, reset weekly.
 
 The host lines use free local Piper TTS when those voices are on disk, and otherwise the browser's built-in speech synthesis. Scoring uses a deterministic local scorer unless you set an LLM key. Nothing here needs an account.
 
-The Generate deck draws from the committed 101-celebrity bank at `app/content/celebrity_bank.json` (plus the weekly three). Override the path with `CELEBRITY_BANK`. If the file is missing or unreadable, the deck falls back to this week's three profiles.
+The Generate deck draws from the committed 44-celebrity bank at `app/content/celebrity_bank.json` (plus the weekly three). Override the path with `CELEBRITY_BANK`. If the file is missing or unreadable, the deck falls back to this week's three profiles.
 
 ## Status
 

@@ -89,7 +89,7 @@ def test_includes_the_iconic_lines():
 
 def test_every_profile_resolves_to_pool_quotes():
     profiles = RAW_BANK["celebrities"]
-    assert len(profiles) == RAW_BANK["count"] == 1000
+    assert len(profiles) == RAW_BANK["count"] and 35 <= len(profiles) <= 50
     used = set()
     for c in profiles:
         ph = c["phrase"]
@@ -98,11 +98,30 @@ def test_every_profile_resolves_to_pool_quotes():
         assert ph["author"] == p.author and ph["work"] == p.work and ph["year"] == p.year
         assert c["delivery_profile"] and c["style_rubric"]  # voice-style data untouched
         used.add(p.id)
-    assert used == set(BY_ID)  # every quote is used by at least one profile
+    assert used <= set(BY_ID) and len(used) == len(profiles)  # each celebrity gets its own pool quote
+    assert all(BY_ID[c["phrase"]["pool_id"]].rank <= len(profiles) + 3 for c in profiles)  # drawn from the top-ranked lines
     loaded = load_bank_file(COMMITTED_BANK, ROOT)
-    assert len(loaded) == 1000
+    assert len(loaded) == len(profiles)
     for c in loaded:
         assert c.phrase in {p.text for p in POOL} and c.phrase_meta["pool_id"] in BY_ID and c.phrase_meta["rank"] in range(1, 101)
+
+
+def test_every_profile_has_valid_voice_style_and_a_pool_quote():
+    profiles = RAW_BANK["celebrities"]
+    assert 35 <= len(profiles) <= 50
+    assert {"jack-nicholson", "jason-statham", "morgan-freeman"} <= {c["id"] for c in profiles}  # weekly three stay
+    for c in profiles:
+        dp = c["delivery_profile"]
+        for k in ("rate_sps", "pitch_var_st", "pause_ratio", "energy_var_db"):
+            lo, hi = dp[k]
+            assert 0 <= lo < hi, (c["id"], k, dp[k])
+        assert 1.0 <= dp["rate_sps"][0] and dp["rate_sps"][1] <= 8.0, c["id"]
+        assert c["style_rubric"]["summary"] and c["style_rubric"]["traits"]
+        assert c["aliases"] and c["name"] and c["gender"] in {"male", "female"}
+        ph = c["phrase"]
+        assert ph["pool_id"] in BY_ID, c["id"]
+        assert ph["text"] == BY_ID[ph["pool_id"]].text
+        assert ph["author"] != c["name"], c["id"]  # never the president's own quote
 
 
 def test_profile_quote_fits_its_pace():
@@ -120,7 +139,7 @@ def test_assignment_favors_recognized_lines_and_is_reproducible():
     use = Counter(mapping.values())
     top = sum(use[p.id] for p in POOL if p.rank <= 10)
     bottom = sum(use[p.id] for p in POOL if p.rank > 90)
-    assert top > bottom * 2 and min(use.values()) >= 1
+    assert top > bottom * 2 and bottom == 0  # small roster: top-ranked lines only, none from the least recognized ten
 
 
 def test_weekly_challenge_uses_three_pool_quotes():
@@ -144,7 +163,7 @@ def test_cards_and_pages_show_attribution_and_rank(tmp_settings):
     tmp_settings.celebrity_bank = COMMITTED_BANK
     with TestClient(create_app(tmp_settings, Hotline(tmp_settings))) as c:
         cards = c.get("/api/pool").json()["celebrities"]
-        assert len(cards) == 1000
+        assert len(cards) == RAW_BANK["count"] and 35 <= len(cards) <= 50
         for card in cards:
             assert card["author"] and card["work"] and card["year"] and card["basis"] and 1 <= card["rank"] <= 100
             assert card["phrase_source"].startswith(card["author"])

@@ -9,7 +9,7 @@ and Play Store prep in `play/`.
 | Package | `com.whatsgooglykp.twentyonefun.app` (separate from the web-wrapper TWA `com.whatsgooglykp.twentyonefun`, so both can be installed side by side) |
 | minSdk / targetSdk | 26 / 36 |
 | Stack | Kotlin 2.1.21, AGP 8.9.1, Gradle 8.11.1, Compose BOM 2024.12.01, Firebase BOM 33.7.0 |
-| Content | `celebrity_bank.json` (1,000 profiles, all reusing the 29-phrase pool in `phrase_pool.json`; the bank already carries each phrase and its attribution, so the app ships no separate phrase data), `config/scoring.json`, and `challenges/WEEK.json`, copied from the web app at build time by `:app:syncWebContent`, so there is one source of truth |
+| Content | `celebrity_bank.json` (44 profiles, all reusing the 100-quote presidential pool in `phrase_pool.json`; the bank already carries each phrase and its attribution, so the app ships no separate phrase data), `config/scoring.json`, and `challenges/WEEK.json`, copied from the web app at build time by `:app:syncWebContent`, so there is one source of truth |
 
 ## What's in it
 - **Play tab:** a random celebrity card (name in a red pill, the 1 to 3 sentence public-domain line, and the attribution
@@ -26,7 +26,7 @@ and Play Store prep in `play/`.
 - **This week:** the 3-celebrity challenge, from Firestore `challenges/{weekId}` or the bundled `challenges/WEEK.json`.
 - **Feed:** visible takes with playback, 1 to 5 star votes (one per user per take, no self-votes), and reports
   (3 reports auto-hide a take).
-- **Create Your Own** tab: swipe (or Prev/Next) through the 1,000 celebrities with search and a type filter, lock one; swipe through the 100 presidential quotes (most recognized first, optional fit-to-21-s filter), lock one; then the normal 3-2-1, Stop, Score It? / Do-Over flow, scored with that celebrity's voice profile against that quote. Pages are lazy, so 1,000 celebrities never means 1,000 cards.
+- **Create Your Own** tab: swipe (or Prev/Next) through the 44 celebrities with search and a type filter, lock one; swipe through the 100 presidential quotes (most recognized first, optional fit-to-21-s filter), lock one; then the normal 3-2-1, Stop, Score It? / Do-Over flow, scored with that celebrity's voice profile against that quote. Pages are lazy, so the full list never means many heavy cards.
 - Every card shows its attribution and its rank ("#N of 100 most recognized", our estimate, not survey data). Version 0.1.3.
 - A parody / not-affiliated disclaimer sits on every screen.
 

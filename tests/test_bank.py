@@ -60,7 +60,7 @@ def test_committed_bank_loads_full_pool(week1):
     assert default_bank_path() == COMMITTED_BANK
     bank = load_bank_file(COMMITTED_BANK, ROOT)
     n = json.loads(COMMITTED_BANK.read_text())["count"]
-    assert n >= 700 and len(bank) == n
+    assert 35 <= n <= 50 and len(bank) == n  # narrowed roster: 35-50 iconic celebrities (owner decision, Dec 25, 2026)
     ids = [c.id for c in bank]
     assert len(set(ids)) == n
     names = {c.name for c in bank}
@@ -69,7 +69,8 @@ def test_committed_bank_loads_full_pool(week1):
     phrases = [c.phrase.strip().lower() for c in bank]
     # One shared pool of phrases, reused by every profile (see tests/test_phrase_pool.py).
     from app.phrase_pool import load_pool
-    assert all(p for p in phrases) and set(phrases) == {p.text.strip().lower() for p in load_pool()}
+    # Every default line comes from the 100-quote pool (44 celebrities can't cover all 100; Create Your Own offers them all).
+    assert all(p for p in phrases) and set(phrases) <= {p.text.strip().lower() for p in load_pool()}
     pool = generator_pool(COMMITTED_BANK, week1, ROOT)
     assert len(pool) == n
     assert [c.id for c in pool[:3]] == [c.id for c in week1.celebrities]
@@ -93,7 +94,7 @@ def test_committed_bank_is_used_by_app(tmp_settings, week1):
         ids = [x["id"] for x in pool]
         assert ids[:3] == [c.id for c in week1.celebrities]
         # deck has more than the weekly three and they vary
-        assert len(set(ids[3:])) >= 90
+        assert 32 <= len(set(ids[3:])) <= 47 and len(set(ids)) == n
         for card in pool:
             assert card["name"] and card["phrase"]
             assert "path" not in card and "reference_clip" not in card

@@ -247,7 +247,7 @@ def test_web_speech_is_optional_and_only_adds_a_heard_field(env):
 def test_service_worker_cache_version_bumped(env):
     c, *_ = env
     sw = c.get("/sw.js").text
-    assert 'const VERSION = "v8"' in sw
+    assert 'const VERSION = "v9"' in sw
 
 
 def test_server_accepts_short_early_stop_and_rejects_tiny_takes(env, tmp_path):

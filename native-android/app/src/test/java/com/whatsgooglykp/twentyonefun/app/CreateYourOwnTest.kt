@@ -30,8 +30,9 @@ class CreateYourOwnTest {
         }
     }
 
-    @Test fun celebrityPickerSearchesAndFiltersAcrossAllThousand() {
-        assertEquals(1000, CreateLogic.filterCelebs(bank, "", null).size)
+    @Test fun celebrityPickerSearchesAndFiltersAcrossTheWholeRoster() {
+        assertEquals(bank.size, CreateLogic.filterCelebs(bank, "", null).size)
+        assertTrue(bank.size in 35..50)
         assertEquals("Morgan Freeman", CreateLogic.filterCelebs(bank, "morgan freeman", null).first().name)
         val cats = CreateLogic.categories(bank)
         assertTrue(cats.isNotEmpty())

@@ -65,7 +65,7 @@ class ScreenshotTest {
         CreateScreen(CreateState(step = 3, celeb = freeman, quote = quotes.first()), TestData.bank.celebrities, quotes, {}, {}, {}, {}, { true }, {})
     }
 
-    @Test fun play() = shoot("01-play") { PlayScreen(nicholson, 1000, {}, {}) }
+    @Test fun play() = shoot("01-play") { PlayScreen(nicholson, 44, {}, {}) }
 
     @Test fun countdown() = shoot("02-countdown", tabs = false) {
         RecordScreen(RecordSession(freeman, week.weekId, RecordPhase.Countdown(2)), PostState(), CommunityStatus.Ready,

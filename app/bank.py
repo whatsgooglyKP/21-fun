@@ -93,7 +93,7 @@ _BANK_CACHE: dict = {}
 
 
 def load_bank_file(path: Path, root: Optional[Path] = None) -> list[Celebrity]:
-    """Parse the bank once per file version (path + mtime + size) so a 1,000-entry JSON isn't re-read per request."""
+    """Parse the bank once per file version (path + mtime + size) so the bank JSON isn't re-read per request."""
     if not path.exists():
         return []
     try:
@@ -150,7 +150,7 @@ def load_bank_meta(path: Path) -> dict[str, dict[str, Any]]:
 
 
 def picker_card(c: Celebrity, meta: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """Compact JSON for the Create Your Own celebrity picker (no phrase, so 1,000 of them stay small)."""
+    """Compact JSON for the Create Your Own celebrity picker (no phrase, so the whole list stays small)."""
     meta = meta or {}
     return {
         "id": c.id, "name": c.name, "category": meta.get("category", ""), "era": meta.get("era", ""),

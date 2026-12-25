@@ -12,9 +12,9 @@ It is stored as `rank` (1..100, unique) on each entry and shown on cards as "#N 
 
 ## Assignment
 
-The 1,000 celebrity profiles keep their voices. Each profile is assigned a line weighted toward recognizable ones
-(rank 1 about 4x as likely as rank 100), every line is used by at least one profile, and each line is paced to fit
-5 to 21 seconds at that profile's speaking rate. The three weekly featured lines are pool quotes.
+The 44 celebrity profiles keep their voices. Each profile is assigned the best-ranked line not yet taken
+(so the deck uses ranks 1 to 44), and each line is paced to fit
+5 to 21 seconds at that profile's speaking rate. A president never gets his own quote. The three weekly featured lines are pool quotes.
 Create Your Own lets a user pair any celebrity with any quote.
 
 ## Copyright basis
